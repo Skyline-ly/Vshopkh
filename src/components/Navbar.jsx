@@ -60,6 +60,9 @@ const Navbar = () => {
   return (
     <nav style={{ ...navStyle, background: "#333" }}>
       <Link to="/" style={linkStyle}>Home</Link>
+      <Link to="/products" style={linkStyle}>
+  Shop
+</Link>
 
       {user.sellerStatus !== "pending" &&
         user.sellerStatus !== "approved" &&
@@ -67,6 +70,7 @@ const Navbar = () => {
           <Link to="/applytoseller" style={linkStyle}>
             Apply to Become a Seller
           </Link>
+          
         )}
 
       <div style={{ marginLeft: "auto", display: "flex", gap: "1rem", alignItems: "center" }}>

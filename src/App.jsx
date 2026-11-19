@@ -20,6 +20,8 @@ import ManageProductTypes from "./pages/admin/ManageProductTypes";
 import PendingProducts from "./pages/admin/PendingProducts";
 import MyProducts from "./pages/seller/MyProducts";
 import CreateProductWizard from "./pages/seller/CreateProduct";
+import ProductDetail from "./pages/customer/ProductDetail";
+import Shop from "./pages/customer/Shop";
 
 
 function App() {
@@ -42,7 +44,7 @@ function App() {
             }
           />
 
-         
+
           <Route
             path="/admin/dashboard"
             element={
@@ -117,7 +119,7 @@ function App() {
             }
           />
 
-        
+
           <Route
             path="/seller/products/create"
             element={
@@ -131,7 +133,7 @@ function App() {
             path="/seller/products/:productId/create"
             element={
               <ProtectedRoute roles={["seller"]}>
-                <CreateProductWizard/>
+                <CreateProductWizard />
               </ProtectedRoute>
             }
           />
@@ -144,6 +146,9 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route path="/products" element={<Shop />} />
+          <Route path="/products/:productId" element={<ProductDetail />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
