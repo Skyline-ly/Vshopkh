@@ -78,7 +78,6 @@ const register = async (username, email, password) => {
         }
     };
 
-    // Attach token to axios
     useEffect(() => {
         if (accessToken) {
             api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;

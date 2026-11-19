@@ -183,8 +183,7 @@ const CategoryManagement = () => {
         <p className="loading-text">Loading categories...</p>
       ) : categories.length === 0 ? (
         <div className="empty-state">
-          <h3>No categories found</h3>
-          <p>Try another search or create a new category.</p>
+          <h3>category not found</h3>
         </div>
       ) : (
         <div className="category-grid">

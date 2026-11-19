@@ -15,6 +15,11 @@ import ManageUsers from "./pages/admin/ManageUsers";
 import SellerApplicationDetails from "./pages/admin/SellerApplicationDetails";
 import { ApplyToSeller } from "./pages/customer/ApplyToSeller";
 import CategoryManagement from "./pages/admin/mangeCategory";
+import ManageAttributes from "./pages/admin/ManageAttributes";
+import ManageProductTypes from "./pages/admin/ManageProductTypes";
+import PendingProducts from "./pages/admin/PendingProducts";
+import MyProducts from "./pages/seller/MyProducts";
+import CreateProductWizard from "./pages/seller/CreateProduct";
 
 
 function App() {
@@ -24,12 +29,10 @@ function App() {
         <Navbar />
 
         <Routes>
-          {/* Public routes */}
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Profile - any logged in user */}
           <Route
             path="/profile"
             element={
@@ -39,7 +42,7 @@ function App() {
             }
           />
 
-          {/* Admin only */}
+         
           <Route
             path="/admin/dashboard"
             element={
@@ -48,8 +51,55 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/user"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <ManageUsers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/category"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <CategoryManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/attributes"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <ManageAttributes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/product-types"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <ManageProductTypes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/products/pending"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <PendingProducts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/applications/:id"
+            element={
+              <ProtectedRoute roles={["admin"]}>
+                <SellerApplicationDetails />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Seller only */}
           <Route
             path="/seller/dashboard"
             element={
@@ -59,40 +109,42 @@ function App() {
             }
           />
           <Route
+            path="/seller/products"
+            element={
+              <ProtectedRoute roles={["seller"]}>
+                <MyProducts />
+              </ProtectedRoute>
+            }
+          />
+
+        
+          <Route
+            path="/seller/products/create"
+            element={
+              <ProtectedRoute roles={["seller"]}>
+                <CreateProductWizard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/seller/products/:productId/create"
+            element={
+              <ProtectedRoute roles={["seller"]}>
+                <CreateProductWizard/>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/applytoseller"
             element={
               <ProtectedRoute roles={["customer"]}>
-                <ApplyToSeller/>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/user"
-            element={
-              <ProtectedRoute roles={["admin"]}>
-                <ManageUsers/>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-  path="/admin/category"
-  element={
-    <ProtectedRoute roles={["admin"]}>
-      <CategoryManagement/>
-    </ProtectedRoute>
-  }
-/>
-          <Route
-            path="/admin/applications/:id"
-            element={
-              <ProtectedRoute roles={["admin"]}>
-                <SellerApplicationDetails/>
+                <ApplyToSeller />
               </ProtectedRoute>
             }
           />
         </Routes>
-
-
       </BrowserRouter>
     </AuthProvider>
   );
