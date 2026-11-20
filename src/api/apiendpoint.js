@@ -197,3 +197,14 @@ export const hardDeleteProduct = (productId) =>
   api.delete(`/product/${productId}/hard`);
 
 
+export const getMyCart = () => api.get("/cart");
+
+export const addToCart = (data) => api.post("/cart/add", data);
+
+export const updateCartItem = (itemId, quantity) =>
+  api.patch(`/cart/item/${itemId}`, { quantity });
+
+export const removeFromCart = (itemId) =>
+  api.delete(`/cart/item/${itemId}`);
+
+export const clearCart = () => api.delete("/cart/clear");

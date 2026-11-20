@@ -1,0 +1,48 @@
+.admin-dashboard {
+  width: min(1080px, calc(100% - 3rem));
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4rem) 0;
+  text-align: left;
+}
+
+.admin-dashboard-card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.75rem, 5vw, 3.5rem);
+  border: 1px solid #dbeafe;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at top right, rgba(129, 140, 248, 0.2), transparent 55%),
+    linear-gradient(135deg, #fff 5%, #f5f7ff 100%);
+  box-shadow: 0 12px 32px rgba(30, 41, 59, 0.08);
+}
+
+.admin-dashboard-label {
+  margin: 0 0 0.65rem;
+  color: #4f46e5;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.admin-dashboard-card h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.admin-dashboard-welcome {
+  margin-top: 0.9rem;
+  color: #64748b;
+  font-size: 1rem;
+}
+
+@media (max-width: 520px) {
+  .admin-dashboard {
+    width: calc(100% - 2rem);
+    padding-block: 1.5rem;
+  }
+}

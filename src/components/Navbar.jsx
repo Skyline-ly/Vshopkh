@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import "./Navbar.css";
 
 const Navbar = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -12,10 +13,10 @@ const Navbar = () => {
 
   if (!isAuthenticated) {
     return (
-      <nav style={navStyle}>
-        <div style={{ marginLeft: "auto", display: "flex", gap: "1rem" }}>
-          <Link to="/login" style={linkStyle}>Login</Link>
-          <Link to="/register" style={linkStyle}>Register</Link>
+      <nav className="shop-navbar navbar-guest">
+        <div className="navbar-account">
+          <Link className="navbar-link" to="/login">Login</Link>
+          <Link className="navbar-link" to="/register">Register</Link>
         </div>
       </nav>
     );
@@ -23,20 +24,20 @@ const Navbar = () => {
 
   if (user.role === "admin") {
     return (
-      <nav style={{ ...navStyle, background: "#1e3a5f" }}>
-        <Link to="/admin/dashboard" style={linkStyle}>Dashboard</Link>
-       <Link to="/admin/user" style={linkStyle}>Manage Users</Link>
-        <Link to="/admin/category" style={linkStyle}>
+      <nav className="shop-navbar navbar-admin">
+        <Link className="navbar-link" to="/admin/dashboard">Dashboard</Link>
+        <Link className="navbar-link" to="/admin/user">Manage Users</Link>
+        <Link className="navbar-link" to="/admin/category">
           Manage Categories
         </Link>
-        <Link to="/admin/attributes" style={linkStyle}>Attributes</Link>
-        <Link to="/admin/product-types" style={linkStyle}>Product Types</Link>
-        <Link to="/admin/products/pending" style={linkStyle}>Pending Products</Link>
+        <Link className="navbar-link" to="/admin/attributes">Attributes</Link>
+        <Link className="navbar-link" to="/admin/product-types">Product Types</Link>
+        <Link className="navbar-link" to="/admin/products/pending">Pending Products</Link>
 
-        <div style={{ marginLeft: "auto", display: "flex", gap: "1rem", alignItems: "center" }}>
-          <span>Admin: <strong>{user.username}</strong></span>
-          <Link to="/profile" style={linkStyle}>Profile</Link>
-          <button onClick={handleLogout}>Logout</button>
+        <div className="navbar-account">
+          <span className="navbar-greeting">Admin: <strong>{user.username}</strong></span>
+          <Link className="navbar-link" to="/profile">Profile</Link>
+          <button className="navbar-logout" onClick={handleLogout}>Logout</button>
         </div>
       </nav>
     );
@@ -44,55 +45,45 @@ const Navbar = () => {
 
   if (user.role === "seller") {
     return (
-      <nav style={{ ...navStyle, background: "#2d5a27" }}>
-        <Link to="/seller/dashboard" style={linkStyle}>Dashboard</Link>
-        <Link to="/seller/products" style={linkStyle}>My Products</Link>
-        <Link to="/seller/products/create" style={linkStyle}>Create Product</Link>
-        <div style={{ marginLeft: "auto", display: "flex", gap: "1rem", alignItems: "center" }}>
-          <span>Seller: <strong>{user.username}</strong></span>
-          <Link to="/profile" style={linkStyle}>Profile</Link>
-          <button onClick={handleLogout}>Logout</button>
+      <nav className="shop-navbar navbar-seller">
+        <Link className="navbar-link" to="/seller/dashboard">Dashboard</Link>
+        <Link className="navbar-link" to="/seller/products">My Products</Link>
+        <Link className="navbar-link" to="/seller/products/create">Create Product</Link>
+        <div className="navbar-account">
+          <span className="navbar-greeting">Seller: <strong>{user.username}</strong></span>
+          <Link className="navbar-link" to="/profile">Profile</Link>
+          <button className="navbar-logout" onClick={handleLogout}>Logout</button>
         </div>
       </nav>
     );
   }
 
   return (
-    <nav style={{ ...navStyle, background: "#333" }}>
-      <Link to="/" style={linkStyle}>Home</Link>
-      <Link to="/products" style={linkStyle}>
-  Shop
-</Link>
+    <nav className="shop-navbar navbar-customer">
+      <Link className="navbar-link" to="/">Home</Link>
+      <Link className="navbar-link" to="/products">
+        Shop
+      </Link>
+      <Link className="navbar-link" to="/cart">
+        Cart
+      </Link>
 
       {user.sellerStatus !== "pending" &&
         user.sellerStatus !== "approved" &&
         user.sellerStatus !== "suspended" && (
-          <Link to="/applytoseller" style={linkStyle}>
+          <Link className="navbar-link" to="/applytoseller">
             Apply to Become a Seller
           </Link>
-          
+
         )}
 
-      <div style={{ marginLeft: "auto", display: "flex", gap: "1rem", alignItems: "center" }}>
-        <span>Hello, <strong>{user.username}</strong></span>
-        <Link to="/profile" style={linkStyle}>Profile</Link>
-        <button onClick={handleLogout}>Logout</button>
+      <div className="navbar-account">
+        <span className="navbar-greeting">Hello, <strong>{user.username}</strong></span>
+        <Link className="navbar-link" to="/profile">Profile</Link>
+        <button className="navbar-logout" onClick={handleLogout}>Logout</button>
       </div>
     </nav>
   );
-};
-
-const navStyle = {
-  padding: "1rem 1.5rem",
-  color: "white",
-  display: "flex",
-  gap: "1.5rem",
-  alignItems: "center",
-};
-
-const linkStyle = {
-  color: "white",
-  textDecoration: "none",
 };
 
 export default Navbar;

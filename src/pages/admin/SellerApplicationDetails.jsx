@@ -1,12 +1,12 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-  
-import { getSellerApplication,
+import {
+  getSellerApplication,
   approveSeller,
   rejectSeller,
-  suspendSeller,} from "../../api/apiendpoint";
+  suspendSeller,
+} from "../../api/apiendpoint";
+import "./SellerApplicationDetails.css";
 
 const SellerApplicationDetails = () => {
   const { id } = useParams();
@@ -24,9 +24,7 @@ const SellerApplicationDetails = () => {
       const res = await getSellerApplication(id);
       setApplication(res.data.data);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to load application."
-      );
+      setError(err.response?.data?.message || "Failed to load application.");
     } finally {
       setLoading(false);
     }
@@ -56,107 +54,142 @@ const SellerApplicationDetails = () => {
 
       navigate("/admin/users");
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Action failed."
-      );
+      setError(err.response?.data?.message || "Action failed.");
     } finally {
       setActionLoading(false);
     }
   };
 
-  if (loading) return <p>Loading application...</p>;
-  if (!application) return <p>{error || "Application not found."}</p>;
+  if (loading) {
+    return (
+      <div className="application-page">
+        <p className="loading-text">Loading application...</p>
+      </div>
+    );
+  }
+
+  if (!application) {
+    return (
+      <div className="application-page">
+        <p className="error-message">{error || "Application not found."}</p>
+      </div>
+    );
+  }
 
   const isPending = application.status === "pending";
   const isApproved = application.status === "approved";
 
   return (
-    <div style={container}>
-      <h2>Seller Application</h2>
+    <div className="application-page">
+      <div className="application-card">
+        <div className="card-header">
+          <h1>Seller Application</h1>
+          <span className={`status-badge status-${application.status}`}>
+            {application.status}
+          </span>
+        </div>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+        {error && <div className="error-message">{error}</div>}
 
-      <p><strong>Applicant:</strong> {application.user?.username}</p>
-      <p><strong>Email:</strong> {application.user?.email}</p>
-      <p><strong>Business:</strong> {application.businessName}</p>
-      <p><strong>Address:</strong> {application.businessAddress}</p>
-      <p><strong>Phone:</strong> {application.businessPhone}</p>
-      <p><strong>Status:</strong> {application.status}</p>
+        <div className="info-grid">
+          <div className="info-item">
+            <label>Applicant</label>
+            <p>{application.user?.username || "—"}</p>
+          </div>
 
-      {application.report?.url && (
-        <div>
-          <h3>Business Report</h3>
-          <a
-            href={application.report.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <img
-              src={application.report.url}
-              alt="Business report"
-              style={{ maxWidth: "400px", width: "100%" }}
+          <div className="info-item">
+            <label>Email</label>
+            <p>{application.user?.email || "—"}</p>
+          </div>
+
+          <div className="info-item">
+            <label>Business Name</label>
+            <p>{application.businessName || "—"}</p>
+          </div>
+
+          <div className="info-item">
+            <label>Phone</label>
+            <p>{application.businessPhone || "—"}</p>
+          </div>
+
+          <div className="info-item full">
+            <label>Business Address</label>
+            <p>{application.businessAddress || "—"}</p>
+          </div>
+        </div>
+
+        {/* Report Image */}
+        {application.report?.url && (
+          <div className="report-section">
+            <h3>Business Report</h3>
+            <a
+              href={application.report.url}
+              target="_blank"
+              rel="noreferrer"
+              className="report-link"
+            >
+              <img
+                src={application.report.url}
+                alt="Business report"
+                className="report-image"
+              />
+            </a>
+          </div>
+        )}
+
+        {/* Actions */}
+        {isPending && (
+          <div className="actions-section">
+            <button
+              className="btn btn-approve"
+              disabled={actionLoading}
+              onClick={() => handleAction("approve")}
+            >
+              {actionLoading ? "Processing..." : "Approve Seller"}
+            </button>
+
+            <textarea
+              placeholder="Reason for rejection..."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
             />
-          </a>
-        </div>
-      )}
 
-      {isPending && (
-        <div style={actions}>
-          <button
-            disabled={actionLoading}
-            onClick={() => handleAction("approve")}
-          >
-            Approve Seller
-          </button>
+            <button
+              className="btn btn-reject"
+              disabled={actionLoading}
+              onClick={() => handleAction("reject")}
+            >
+              Reject Application
+            </button>
+          </div>
+        )}
 
-          <textarea
-            placeholder="Reason for rejection"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
+        {isApproved && (
+          <div className="actions-section">
+            <textarea
+              placeholder="Reason for suspension..."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+            />
 
-          <button
-            disabled={actionLoading}
-            onClick={() => handleAction("reject")}
-          >
-            Reject Application
-          </button>
-        </div>
-      )}
+            <button
+              className="btn btn-suspend"
+              disabled={actionLoading}
+              onClick={() => handleAction("suspend")}
+            >
+              Suspend Seller
+            </button>
+          </div>
+        )}
 
-      {isApproved && (
-        <div style={actions}>
-          <textarea
-            placeholder="Reason for suspension"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-
-          <button
-            disabled={actionLoading}
-            onClick={() => handleAction("suspend")}
-          >
-            Suspend Seller
-          </button>
-        </div>
-      )}
+        <button className="btn btn-back" onClick={() => navigate("/admin/users")}>
+          ← Back to Users
+        </button>
+      </div>
     </div>
   );
-};
-
-const container = {
-  maxWidth: "650px",
-  margin: "40px auto",
-  padding: "25px",
-  border: "1px solid #ddd",
-  borderRadius: "10px",
-};
-
-const actions = {
-  display: "flex",
-  flexDirection: "column",
-  gap: "12px",
-  marginTop: "25px",
 };
 
 export default SellerApplicationDetails;

@@ -22,6 +22,7 @@ import MyProducts from "./pages/seller/MyProducts";
 import CreateProductWizard from "./pages/seller/CreateProduct";
 import ProductDetail from "./pages/customer/ProductDetail";
 import Shop from "./pages/customer/Shop";
+import Cart from "./pages/customer/Cart";
 
 
 function App() {
@@ -146,6 +147,16 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+           <Route
+            path="/cart"
+            element={
+              <ProtectedRoute roles={["customer"]}>
+                <Cart />
+              </ProtectedRoute>
+            }
+          />
+          
 
           <Route path="/products" element={<Shop />} />
           <Route path="/products/:productId" element={<ProductDetail />} />

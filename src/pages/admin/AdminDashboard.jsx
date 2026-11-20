@@ -1,8 +1,15 @@
+import "./AdminDashboard.css";
+
 const AdminDashboard = () => {
   return (
-    <div style={{ padding: "2rem" }}>
-      <h1>Admin Dashboard</h1>
-      <p>Welcome Admin</p>
+    <div className="admin-dashboard">
+      <div className="admin-dashboard-card">
+        <p className="admin-dashboard-label">SHOP ADMINISTRATION</p>
+        <h1>Admin Dashboard</h1>
+        <p className="admin-dashboard-welcome">
+          Welcome, Admin. Manage your shop from here.
+        </p>
+      </div>
     </div>
   );
 };
