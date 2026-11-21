@@ -1,21 +1,76 @@
-import { useAuth } from "../context/AuthContext";
-import AdminNavbar from "./navbar/AdminNavbar";
-import CustomerNavbar from "./navbar/CustomerNavbar";
-import GuestNavbar from "./navbar/GuestNavbar";
-import SellerNavbar from "./navbar/SellerNavbar";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/auth";
+import "../styles/navbar.css";
 
-const navbarByRole = {
-  customer: CustomerNavbar,
-  seller: SellerNavbar,
-  admin: AdminNavbar,
-};
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
-const Navbar = () => {
-  const { user, isAuthenticated } = useAuth();
-  const RoleNavbar = isAuthenticated ? navbarByRole[user?.role] : GuestNavbar;
-  const Component = RoleNavbar || GuestNavbar;
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
 
-  return <Component />;
-};
+  return (
+    <nav className="navbar">
+      <div className="navbar-brand">
+        <Link to="/">MyStore</Link>
+      </div>
 
-export default Navbar;
+      <div className="navbar-links">
+        {/* 1. GUEST (Not logged in) */}
+        {!user && (
+          <>
+            <Link to="/shop">Shop</Link>
+            <Link to="/login">Login</Link>
+            <Link to="/register" className="nav-btn">Register</Link>
+          </>
+        )}
+
+        {/* 2. CUSTOMER */}
+        {user?.role === "customer" && (
+          <>
+            <Link to="/shop">Shop</Link>
+            <Link to="/orders">My Orders</Link>
+            {user.sellerStatus === "none" && (
+              <Link to="/become-seller" className="nav-highlight">
+                Become a Seller
+              </Link>
+            )}
+            {user.sellerStatus === "pending" && (
+              <span className="nav-badge">Seller Pending</span>
+            )}
+          </>
+        )}
+
+        {/* 3. SELLER */}
+        {user?.role === "seller" && (
+          <>
+            <Link to="/seller/dashboard">Seller Dashboard</Link>
+            <Link to="/seller/products">My Products</Link>
+            <Link to="/seller/orders">Store Orders</Link>
+          </>
+        )}
+
+        {/* 4. ADMIN */}
+        {user?.role === "admin" && (
+          <>
+            <Link to="/admin/dashboard">Admin Panel</Link>
+            <Link to="/admin/users">Manage Users</Link>
+            <Link to="/admin/seller-requests">Seller Approvals</Link>
+          </>
+        )}
+
+        {/* SHARED LOGGED-IN ITEMS */}
+        {user && (
+          <>
+            <Link to="/dashboard">Profile ({user.username})</Link>
+            <button onClick={handleLogout} className="nav-logout">
+              Logout
+            </button>
+          </>
+        )}
+      </div>
+    </nav>
+  );
+}

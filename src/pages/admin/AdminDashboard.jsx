@@ -1,17 +1,8 @@
-import "./AdminDashboard.css";
-
-const AdminDashboard = () => {
+export default function AdminDashboard() {
   return (
-    <div className="admin-dashboard">
-      <div className="admin-dashboard-card">
-        <p className="admin-dashboard-label">SHOP ADMINISTRATION</p>
-        <h1>Admin Dashboard</h1>
-        <p className="admin-dashboard-welcome">
-          Welcome, Admin. Manage your shop from here.
-        </p>
-      </div>
+    <div>
+      <h1>System Overview</h1>
+      <p>Platform stats, total users, and pending seller requests.</p>
     </div>
   );
-};
-
-export default AdminDashboard;
+}

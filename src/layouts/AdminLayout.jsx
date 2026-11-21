@@ -1,11 +1,46 @@
-import { Outlet } from "react-router-dom";
-import AdminNavbar from "../components/navbar/AdminNavbar";
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/auth";
+import "../styles/layouts.css";
 
-const AdminLayout = () => (
-  <>
-    <AdminNavbar />
-    <Outlet />
-  </>
-);
+export default function AdminLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
-export default AdminLayout;
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  return (
+    <div className="admin-theme">
+      <header className="admin-topbar">
+        <span className="admin-badge">ADMIN PANEL</span>
+        <div className="admin-topbar-right">
+          <span>{user?.email}</span>
+          <button onClick={handleLogout} className="btn-logout-admin">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <div className="admin-body">
+        <aside className="admin-sidebar">
+          <Link to="/admin/dashboard">Overview</Link>
+          <Link to="/admin/seller-requests">Seller Approvals</Link>
+          <Link to="/admin/users">Manage Users</Link>
+          <Link to="/admin/categories">Categories</Link>
+          <Link to="/admin/products">Products</Link>
+          <Link to="/admin/attributes">Attributes</Link>
+          <Link to="/admin/product-types">Product Types</Link>
+
+
+
+        </aside>
+
+        <main className="admin-content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

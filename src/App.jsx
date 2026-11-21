@@ -1,99 +1,103 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
-import ProtectedRoute from "./components/auth/ProtectedRoute";
-import Login from "./components/auth/Login";
-import Register from "./components/auth/Register";
-import PublicLayout from "./layouts/PublicLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
+
 import CustomerLayout from "./layouts/CustomerLayout";
 import SellerLayout from "./layouts/SellerLayout";
 import AdminLayout from "./layouts/AdminLayout";
 
-import Home from "./pages/Home";
-import Profile from "./pages/Profile";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import ManageUsers from "./pages/admin/ManageUsers";
-import SellerApplicationDetails from "./pages/admin/SellerApplicationDetails";
-import CategoryManagement from "./pages/admin/mangeCategory";
-import ManageAttributes from "./pages/admin/ManageAttributes";
-import ManageProductTypes from "./pages/admin/ManageProductTypes";
-import PendingProducts from "./pages/admin/PendingProducts";
-import { ApplyToSeller } from "./pages/customer/ApplyToSeller";
-import ProductDetail from "./pages/customer/ProductDetail";
-import Shop from "./pages/customer/Shop";
-import Cart from "./pages/customer/Cart";
-import SellerDashboard from "./pages/seller/SellerDashboard";
-import MyProducts from "./pages/seller/MyProducts";
-import CreateProductWizard from "./pages/seller/CreateProduct";
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
 
-function App() {
+import Shop from "./pages/customer/Shop";
+import CustomerOrders from "./pages/customer/CustomerOrders";
+
+
+import SellerDashboard from "./pages/seller/SellerDashboard";
+import SellerProducts from "./pages/seller/SellerProducts";
+import SellerOrders from "./pages/seller/SellerOrders";
+
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import SellerApprovals from "./pages/admin/SellerApprovals";
+import ManageUsers from "./pages/admin/ManageUsers";
+import AdminCategories from "./pages/admin/CategoryManagement";
+import AdminAttributes from "./pages/admin/AdminAttributes";
+import BecomeSeller from "./pages/customer/BecomeSeller";
+import AdminProductTypes from "./pages/admin/AdminProductTypes";
+
+export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/products" element={<Shop />} />
-            <Route path="/products/:productId" element={<ProductDetail />} />
+          {/* Public Auth Routes */}
+          <Route path="/" element={<Navigate to="/shop" replace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Customer browsing is public; account actions remain protected. */}
+          <Route element={<CustomerLayout />}>
+            <Route path="/shop" element={<Shop />} />
+            <Route
+              path="/orders"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <CustomerOrders />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/become-seller"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <BecomeSeller />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
+          {/* 2. SELLER ROUTES */}
           <Route
             element={
-              <ProtectedRoute
-                allowedRoles={["customer", "seller", "admin"]}
-              />
+              <ProtectedRoute allowedRoles={["seller"]}>
+                <SellerLayout />
+              </ProtectedRoute>
             }
           >
-            <Route element={<PublicLayout />}>
-              <Route path="/profile" element={<Profile />} />
-            </Route>
+            <Route path="/seller/dashboard" element={<SellerDashboard />} />
+            <Route path="/seller/products" element={<SellerProducts />} />
+            <Route path="/seller/orders" element={<SellerOrders />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
-            <Route element={<CustomerLayout />}>
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/applytoseller" element={<ApplyToSeller />} />
-            </Route>
+          {/* 3. ADMIN ROUTES */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/seller-requests" element={<SellerApprovals />} />
+            <Route path="/admin/users" element={<ManageUsers />} />
+            <Route path="/admin/categories" element={<AdminCategories />} />
+            <Route path="/admin/attributes" element={<AdminAttributes />} />
+            <Route path="/admin/product-types" element={<AdminProductTypes />} /> 
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["seller"]} />}>
-            <Route path="/seller" element={<SellerLayout />}>
-              <Route index element={<SellerDashboard />} />
-              <Route path="dashboard" element={<SellerDashboard />} />
-              <Route path="products" element={<MyProducts />} />
-              <Route
-                path="products/create"
-                element={<CreateProductWizard />}
-              />
-              <Route
-                path="products/:productId/create"
-                element={<CreateProductWizard />}
-              />
-            </Route>
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminDashboard />} />
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="user" element={<ManageUsers />} />
-              <Route path="category" element={<CategoryManagement />} />
-              <Route path="attributes" element={<ManageAttributes />} />
-              <Route path="product-types" element={<ManageProductTypes />} />
-              <Route path="products/pending" element={<PendingProducts />} />
-              <Route
-                path="applications/:id"
-                element={<SellerApplicationDetails />}
-              />
-            </Route>
-          </Route>
-
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
   );
 }
-
-export default App;

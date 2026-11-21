@@ -1,10 +1,8 @@
-const SellerDashboard = () => {
+export default function SellerDashboard() {
   return (
-    <div style={{ padding: "2rem" }}>
-      <h1>Seller Dashboard</h1>
-      <p>Welcome Seller</p>
+    <div>
+      <h1>Seller Overview</h1>
+      <p>Track your revenue, active listings, and orders.</p>
     </div>
   );
-};
-
-export default SellerDashboard;
+}
