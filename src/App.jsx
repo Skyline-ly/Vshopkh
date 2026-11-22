@@ -10,21 +10,33 @@ import AdminLayout from "./layouts/AdminLayout";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 
-import Shop from "./pages/customer/Shop";
+import Catalog from "./pages/customer/Catalog";
+import ProductDetail from "./pages/customer/ProductDetail";
+import CartPage from "./pages/customer/CartPage";
+import CheckoutPage from "./pages/customer/CheckoutPage";
+import ProfilePage from "./pages/customer/ProfilePage";
 import CustomerOrders from "./pages/customer/CustomerOrders";
-
+import BecomeSeller from "./pages/customer/BecomeSeller";
 
 import SellerDashboard from "./pages/seller/SellerDashboard";
-import SellerProducts from "./pages/seller/SellerProducts";
 import SellerOrders from "./pages/seller/SellerOrders";
+import StockPrice from "./pages/seller/StockPrice";
+import ProductWizard from "./pages/seller/ProductWizard";
+import ProductCreate from "./pages/seller/ProductCreate";
+import MyProducts from "./pages/seller/MyProduct";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import SellerApprovals from "./pages/admin/SellerApprovals";
-import ManageUsers from "./pages/admin/ManageUsers";
 import AdminCategories from "./pages/admin/CategoryManagement";
 import AdminAttributes from "./pages/admin/AdminAttributes";
-import BecomeSeller from "./pages/customer/BecomeSeller";
 import AdminProductTypes from "./pages/admin/AdminProductTypes";
+import ProductReview from "./pages/admin/ProductReview";
+import PendingProducts from "./pages/admin/PendingProducts";
+import AdminUserShops from "./pages/admin/AdminUserShop";
+import AdminShopProducts from "./pages/admin/AdminShopProducts";
+import AdminDeliveries from "./pages/admin/AdminDelivery.jsx";
+
+
 
 export default function App() {
   return (
@@ -44,9 +56,38 @@ export default function App() {
             }
           />
 
-          {/* Customer browsing is public; account actions remain protected. */}
+          {/* 1. CUSTOMER ROUTES (Public browsing + protected customer actions) */}
           <Route element={<CustomerLayout />}>
-            <Route path="/shop" element={<Shop />} />
+            <Route path="/shop" element={<Catalog />} />
+            <Route path="/products/:id" element={<ProductDetail />} />
+
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/cart"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <CartPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/checkout"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <CheckoutPage />
+                </ProtectedRoute>
+              }
+            />
+
             <Route
               path="/orders"
               element={
@@ -55,6 +96,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/become-seller"
               element={
@@ -74,7 +116,10 @@ export default function App() {
             }
           >
             <Route path="/seller/dashboard" element={<SellerDashboard />} />
-            <Route path="/seller/products" element={<SellerProducts />} />
+            <Route path="/seller/products" element={<MyProducts />} />
+            <Route path="/seller/products/new" element={<ProductCreate />} />
+            <Route path="/seller/products/:id" element={<ProductWizard />} />
+            <Route path="/seller/products/:id/stock" element={<StockPrice />} />
             <Route path="/seller/orders" element={<SellerOrders />} />
           </Route>
 
@@ -88,14 +133,18 @@ export default function App() {
           >
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/seller-requests" element={<SellerApprovals />} />
-            <Route path="/admin/users" element={<ManageUsers />} />
             <Route path="/admin/categories" element={<AdminCategories />} />
+            <Route path="/admin/products" element={<PendingProducts />} />
+            <Route path="/admin/review/:id" element={<ProductReview />} />
             <Route path="/admin/attributes" element={<AdminAttributes />} />
-            <Route path="/admin/product-types" element={<AdminProductTypes />} /> 
+            <Route path="/admin/product-types" element={<AdminProductTypes />} />
+            <Route path="/admin/shops" element={<AdminUserShops />} />
+            <Route path="/admin/shops/:sellerId" element={<AdminShopProducts />} />
+            <Route path="/admin/delivery" element={<AdminDeliveries />} />
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/shop" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
