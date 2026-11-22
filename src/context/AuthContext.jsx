@@ -25,7 +25,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("user", JSON.stringify(userData));
     setUser(userData);
 
-    return userData; // Return user so Login.jsx can redirect by role
+    return userData;
   };
 
   const logout = async () => {
