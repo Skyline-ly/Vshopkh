@@ -27,14 +27,11 @@ export default function AdminLayout() {
         <aside className="admin-sidebar">
           <Link to="/admin/dashboard">Overview</Link>
           <Link to="/admin/seller-requests">Seller Approvals</Link>
-          <Link to="/admin/users">Manage Users</Link>
           <Link to="/admin/categories">Categories</Link>
-          <Link to="/admin/products">Products</Link>
           <Link to="/admin/attributes">Attributes</Link>
           <Link to="/admin/product-types">Product Types</Link>
-
-
-
+          <Link to="/admin/shops">User Shops</Link>
+          <Link to="/admin/delivery">Delivery</Link>
         </aside>
 
         <main className="admin-content">
