@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 import "../../styles/sellerFlow.css";
 
-const USER_BASE = "/user"; // Change to "/user" if your server.js mounts /api/user
-
+const USER_BASE = "/user"; 
 export default function BecomeSeller() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
@@ -21,7 +20,7 @@ export default function BecomeSeller() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Sync latest status from GET /users/me
+
   const syncMyProfile = async () => {
     setCheckingStatus(true);
     setError("");
@@ -29,7 +28,7 @@ export default function BecomeSeller() {
       const res = await api.get(`${USER_BASE}/me`);
       const freshUser = res.data.data;
 
-      // If admin approved them while they were logged in as customer, refresh JWT!
+  
       if (freshUser.role === "seller") {
         const refreshRes = await api.post("/auth/refresh");
         localStorage.setItem("accessToken", refreshRes.data.data.accessToken);
@@ -130,7 +129,7 @@ export default function BecomeSeller() {
           </div>
         )}
 
-        {/* STATE 2: SUSPENDED */}
+   
         {user?.sellerStatus === "suspended" && (
           <div className="bs-status-box suspended">
             <h3>Seller Account Suspended</h3>
@@ -141,7 +140,7 @@ export default function BecomeSeller() {
           </div>
         )}
 
-        {/* STATE 3: NONE OR REJECTED (Can Apply / Re-apply) */}
+  
         {(user?.sellerStatus === "none" || user?.sellerStatus === "rejected") && (
           <>
             {user?.sellerStatus === "rejected" && (
