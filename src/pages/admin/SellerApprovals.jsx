@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/sellerFlow.css";
 
 const USER_BASE = "/user";
@@ -9,6 +10,8 @@ export default function SellerApprovals() {
   const [users, setUsers] = useState([]);
   const [statusFilter, setStatusFilter] = useState("pending");
   const [search, setSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
 
@@ -21,7 +24,7 @@ export default function SellerApprovals() {
   const [submitting, setSubmitting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("");
 
-  // Fetch seller applications
+
   const fetchApplicants = async () => {
     setLoading(true);
     setError("");
@@ -36,6 +39,8 @@ export default function SellerApprovals() {
       if (statusFilter) {
         params.sellerStatus = statusFilter;
       }
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
 
       const res = await api.get(`${USER_BASE}/getAllUser`, {
         params,
@@ -55,9 +60,9 @@ export default function SellerApprovals() {
 
   useEffect(() => {
     fetchApplicants();
-  }, [statusFilter, search, page]);
+  }, [statusFilter, search, page, startDate, endDate]);
 
-  // Approve seller
+
   const handleApprove = async (applicationId, username) => {
     if (submitting) return;
 
@@ -89,7 +94,46 @@ export default function SellerApprovals() {
     }
   };
 
-  // Open Reject / Suspend modal
+
+  const handleStatusAction = async (
+    applicationId,
+    action,
+    username
+  ) => {
+    if (submitting) return;
+
+    const label =
+      action === "unreject" ? "Un-reject" : "Un-suspend";
+
+    const confirmed = window.confirm(
+      `${label} ${username}?`
+    );
+
+    if (!confirmed) return;
+
+    setSubmitting(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const res = await api.patch(
+        `${USER_BASE}/${applicationId}/${action}`
+      );
+
+      setSuccess(res.data.message || `${label} successful`);
+
+      await fetchApplicants();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          `Failed to ${label.toLowerCase()} seller`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+ 
   const openReasonModal = (type, appId, username) => {
     setActionModal({
       type,
@@ -102,7 +146,7 @@ export default function SellerApprovals() {
     setSuccess("");
   };
 
-  // Reject or Suspend seller
+  
   const handleReasonSubmit = async (e) => {
     e.preventDefault();
 
@@ -128,7 +172,9 @@ export default function SellerApprovals() {
 
       setSuccess(
         res.data.message ||
-          `Seller ${type === "reject" ? "rejected" : "suspended"} successfully`
+          `Seller ${
+            type === "reject" ? "rejected" : "suspended"
+          } successfully`
       );
 
       setActionModal(null);
@@ -147,12 +193,12 @@ export default function SellerApprovals() {
 
   return (
     <div className="admin-approvals">
-      {/* Header */}
+    
       <div className="aa-header">
         <div>
           <h1>Seller Applications &amp; Management</h1>
           <p>
-            Review business documents, approve sellers, or suspend accounts
+            Review business documents, approve, reject, or suspend accounts
           </p>
         </div>
       </div>
@@ -191,6 +237,18 @@ export default function SellerApprovals() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
             setPage(1);
           }}
         />
@@ -236,7 +294,7 @@ export default function SellerApprovals() {
 
                 return (
                   <tr key={u._id}>
-                    {/* User */}
+                    
                     <td>
                       <div className="aa-user-name">
                         {u.username}
@@ -251,7 +309,7 @@ export default function SellerApprovals() {
                       </small>
                     </td>
 
-                    {/* Business Info */}
+                 
                     <td>
                       {latestApp ? (
                         <div className="aa-biz-info">
@@ -274,7 +332,7 @@ export default function SellerApprovals() {
                       )}
                     </td>
 
-                    {/* Report Document */}
+                 
                     <td>
                       {latestApp?.report?.url ? (
                         <img
@@ -291,7 +349,7 @@ export default function SellerApprovals() {
                       )}
                     </td>
 
-                    {/* Seller Status */}
+                  
                     <td>
                       <span
                         className={`status-badge status-${u.sellerStatus}`}
@@ -311,7 +369,7 @@ export default function SellerApprovals() {
                       )}
                     </td>
 
-                    {/* Actions */}
+                  
                     <td className="aa-actions">
                       {latestApp &&
                         u.sellerStatus === "pending" && (
@@ -346,6 +404,23 @@ export default function SellerApprovals() {
                         )}
 
                       {latestApp &&
+                        u.sellerStatus === "rejected" && (
+                          <button
+                            onClick={() =>
+                              handleStatusAction(
+                                latestApp._id,
+                                "unreject",
+                                u.username
+                              )
+                            }
+                            className="btn-aa-approve"
+                            disabled={submitting}
+                          >
+                            Un-reject
+                          </button>
+                        )}
+
+                      {latestApp &&
                         u.sellerStatus === "approved" && (
                           <button
                             onClick={() =>
@@ -361,6 +436,23 @@ export default function SellerApprovals() {
                             Suspend
                           </button>
                         )}
+
+                      {latestApp &&
+                        u.sellerStatus === "suspended" && (
+                          <button
+                            onClick={() =>
+                              handleStatusAction(
+                                latestApp._id,
+                                "unsuspend",
+                                u.username
+                              )
+                            }
+                            className="btn-aa-approve"
+                            disabled={submitting}
+                          >
+                            Un-suspend
+                          </button>
+                        )}
                     </td>
                   </tr>
                 );
@@ -370,7 +462,7 @@ export default function SellerApprovals() {
         )}
       </div>
 
-      {/* Pagination */}
+  
       {pages > 1 && (
         <div className="aa-pagination">
           <button
@@ -393,30 +485,31 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {/* Reject / Suspend Reason Modal */}
+     
       {actionModal && (
         <div className="aa-modal-backdrop">
-          <div className="aa-modal-card">
+          <div className="aa-modal">
             <h2>
               {actionModal.type === "reject"
                 ? "Reject Application"
                 : "Suspend Seller"}
-              : {actionModal.username}
             </h2>
 
-            <form onSubmit={handleReasonSubmit}>
-              <div className="aa-modal-group">
-                <label>Reason (Required)</label>
+            <p>
+              Seller: <strong>{actionModal.username}</strong>
+            </p>
 
-                <textarea
-                  rows={3}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Enter clear reason for the user..."
-                  required
-                  disabled={submitting}
-                />
-              </div>
+            <form onSubmit={handleReasonSubmit}>
+              <label>Reason (Required)</label>
+
+              <textarea
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Enter clear reason for the user..."
+                required
+                disabled={submitting}
+              />
 
               <div className="aa-modal-actions">
                 <button
@@ -445,7 +538,7 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {/* Fullscreen Document Image Preview */}
+  
       {previewUrl && (
         <div
           className="aa-modal-backdrop"
@@ -465,8 +558,7 @@ export default function SellerApprovals() {
 
             <img
               src={previewUrl}
-              alt="Seller document preview"
-              className="aa-preview-image"
+              alt="Seller report full preview"
             />
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/adminAttributes.css";
 
 const BASE_PATH = "/attribute"; 
@@ -7,9 +8,11 @@ const INPUT_TYPES = ["select", "text", "color", "number"];
 
 export default function AdminAttributes() {
   const [attributes, setAttributes] = useState([]);
-  const [tab, setTab] = useState("active"); // "active" | "trash"
+  const [tab, setTab] = useState("active"); 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +35,8 @@ export default function AdminAttributes() {
         search,
       };
       if (typeFilter) params.inputType = typeFilter;
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
 
       const res = await api.get(`${BASE_PATH}/`, { params });
       setAttributes(res.data.data || []);
@@ -44,7 +49,7 @@ export default function AdminAttributes() {
 
   useEffect(() => {
     fetchAttributes();
-  }, [tab, search, typeFilter]);
+  }, [tab, search, typeFilter, startDate, endDate]);
 
   const handleTabChange = (newTab) => {
     setTab(newTab);
@@ -115,7 +120,7 @@ export default function AdminAttributes() {
       setSuccess(res.data.message || "Attribute moved to trash");
       fetchAttributes();
     } catch (err) {
-      // Displays your backend ProductType usage warning cleanly
+  
       setError(err.response?.data?.message || "Failed to move attribute to trash");
     }
   };
@@ -147,7 +152,7 @@ export default function AdminAttributes() {
         </button>
       </div>
 
-      {/* Tabs + Search + InputType Filter */}
+    
       <div className="attr-toolbar">
         <div className="attr-tabs">
           <button
@@ -184,6 +189,12 @@ export default function AdminAttributes() {
             placeholder="Search name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+          />
+          <DateRangeFilter
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
           />
         </div>
       </div>
@@ -257,7 +268,7 @@ export default function AdminAttributes() {
         )}
       </div>
 
-      {/* Create / Edit Modal */}
+     
       {isModalOpen && (
         <div className="modal-backdrop">
           <div className="modal-card">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/adminCategory.css"
 
 const BASE_PATH = "/category"; // Change to "/category" if your server uses /api/category
@@ -8,6 +9,8 @@ export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [tab, setTab] = useState("active"); // "active" | "trash"
   const [search, setSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -29,14 +32,16 @@ export default function AdminCategories() {
     setError("");
 
     try {
-      const res = await api.get(`${BASE_PATH}/getAllCategory`, {
-        params: {
-          search,
-          isActive: tab === "active" ? "true" : "false",
-          page,
-          limit: 10,
-        },
-      });
+      const params = {
+        search,
+        isActive: tab === "active" ? "true" : "false",
+        page,
+        limit: 10,
+      };
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+
+      const res = await api.get(`${BASE_PATH}/getAllCategory`, { params });
 
       setCategories(res.data.data || []);
       setPages(res.data.pages || 1);
@@ -50,7 +55,7 @@ export default function AdminCategories() {
 
   useEffect(() => {
     fetchCategories();
-  }, [tab, page, search]);
+  }, [tab, page, search, startDate, endDate]);
 
   const handleTabChange = (newTab) => {
     setTab(newTab);
@@ -211,6 +216,18 @@ export default function AdminCategories() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
             setPage(1);
           }}
         />
