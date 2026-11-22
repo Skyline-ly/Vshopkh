@@ -18,7 +18,7 @@ export default function Navbar() {
       </div>
 
       <div className="navbar-links">
-        {/* 1. GUEST (Not logged in) */}
+       
         {!user && (
           <>
             <Link to="/shop">Shop</Link>
@@ -43,7 +43,7 @@ export default function Navbar() {
           </>
         )}
 
-        {/* 3. SELLER */}
+      
         {user?.role === "seller" && (
           <>
             <Link to="/seller/dashboard">Seller Dashboard</Link>
@@ -52,7 +52,7 @@ export default function Navbar() {
           </>
         )}
 
-        {/* 4. ADMIN */}
+    
         {user?.role === "admin" && (
           <>
             <Link to="/admin/dashboard">Admin Panel</Link>
