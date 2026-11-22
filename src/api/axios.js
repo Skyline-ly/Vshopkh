@@ -5,7 +5,7 @@ const api = axios.create({
   withCredentials: true, 
 });
 
-// 1. Attach accessToken to every request
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("accessToken");
@@ -17,7 +17,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// 2. Auto-refresh expired 15m accessToken on 401
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
