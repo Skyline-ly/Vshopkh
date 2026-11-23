@@ -125,16 +125,7 @@ export default function CustomerLayout() {
                   </>
                 ) : (
                   <>
-                    <div className="pd-user-info">
-                      <div className="pd-name">{profile?.username}</div>
-                      <div className="pd-detail">{profile?.email}</div>
-                      <div className="pd-detail">
-                        Phone: {profile?.phone || "Not set"}
-                      </div>
-                      <div className="pd-detail">
-                        Addresses: {profile?.addresses?.length || 0} saved
-                      </div>
-                    </div>
+                    
 
                     <div className="pd-divider" />
 

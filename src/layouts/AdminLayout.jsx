@@ -24,16 +24,20 @@ export default function AdminLayout() {
       </header>
 
       <div className="admin-body">
-        <aside className="admin-sidebar">
+                <aside className="admin-sidebar">
           <Link to="/admin/dashboard">Overview</Link>
           <Link to="/admin/seller-requests">Seller Approvals</Link>
           <Link to="/admin/categories">Categories</Link>
           <Link to="/admin/attributes">Attributes</Link>
           <Link to="/admin/product-types">Product Types</Link>
+          <Link to="/admin/products">Pending Products</Link>
           <Link to="/admin/shops">User Shops</Link>
           <Link to="/admin/delivery">Delivery Companies</Link>
-
+          <Link to="/admin/orders">Orders</Link>
+          <Link to="/admin/payments">Payments</Link>
+          <Link to="/admin/profile">My Profile</Link>
         </aside>
+
 
         <main className="admin-content">
           <Outlet />
