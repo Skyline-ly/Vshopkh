@@ -575,12 +575,10 @@ export default function ProductWizard() {
       )}
 
    
-      {step === 2 && (
+            {step === 2 && (
         <div className="prod-card">
           <div className="prod-header">
-            <h3 style={{ margin: 0 }}>
-              Generated variants
-            </h3>
+            <h3 style={{ margin: 0 }}>Generated variants</h3>
 
             <button
               type="button"
@@ -601,6 +599,9 @@ export default function ProductWizard() {
               <table>
                 <thead>
                   <tr>
+                    <th style={{ width: 52, textAlign: "center" }}>
+                      Sell
+                    </th>
                     <th>Combination</th>
                     <th>Price</th>
                     <th>Stock</th>
@@ -610,6 +611,7 @@ export default function ProductWizard() {
 
                 <tbody>
                   {variantRows.map((row, index) => {
+                    const isSellable = row.isActive !== false;
                     const readableLabel = (
                       row.combination || []
                     )
@@ -617,7 +619,25 @@ export default function ProductWizard() {
                       .join(" / ");
 
                     return (
-                      <tr key={row.combinationKey || index}>
+                      <tr
+                        key={row.combinationKey || index}
+                        style={{ opacity: isSellable ? 1 : 0.45 }}
+                      >
+                        <td style={{ textAlign: "center" }}>
+                          <input
+                            type="checkbox"
+                            checked={isSellable}
+                            title="Check to sell this combination"
+                            onChange={(e) =>
+                              updateVariant(
+                                index,
+                                "isActive",
+                                e.target.checked
+                              )
+                            }
+                          />
+                        </td>
+
                         <td>{readableLabel}</td>
 
                         <td>
@@ -625,7 +645,8 @@ export default function ProductWizard() {
                             type="number"
                             min="0"
                             step="0.01"
-                            value={row.price}
+                            disabled={!isSellable}
+                            value={isSellable ? row.price : 0}
                             onChange={(e) =>
                               updateVariant(
                                 index,
@@ -641,7 +662,8 @@ export default function ProductWizard() {
                             type="number"
                             min="0"
                             step="1"
-                            value={row.stock}
+                            disabled={!isSellable}
+                            value={isSellable ? row.stock : 0}
                             onChange={(e) =>
                               updateVariant(
                                 index,
@@ -655,7 +677,8 @@ export default function ProductWizard() {
                         <td>
                           <input
                             type="text"
-                            value={row.sku}
+                            disabled={!isSellable}
+                            value={isSellable ? row.sku : ""}
                             onChange={(e) =>
                               updateVariant(
                                 index,
@@ -683,7 +706,8 @@ export default function ProductWizard() {
             }}
             disabled={
               saveVars.isPending ||
-              variantRows.length === 0
+              variantRows.length === 0 ||
+              !variantRows.some((r) => r.isActive !== false)
             }
             onClick={() => saveVars.mutate()}
           >
@@ -693,6 +717,7 @@ export default function ProductWizard() {
           </button>
         </div>
       )}
+
 
    
       {step === 3 && (
