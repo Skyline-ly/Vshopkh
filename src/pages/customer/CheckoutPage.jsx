@@ -49,15 +49,15 @@ export default function CheckoutPage() {
       api.get("/user/me").then((res) => res.data),
   });
 
-  // 3. Load active delivery companies
+  // 3. Load delivery companies supported by cart sellers
   const {
     data: deliveryRes,
     isLoading: loadingDeliveries,
     isError: deliveryError,
   } = useQuery({
-    queryKey: ["public-deliveries"],
+    queryKey: ["checkout-deliveries"],
     queryFn: () =>
-      api.get("/delivery/public").then((res) => res.data),
+      api.get("/delivery/checkout").then((res) => res.data),
   });
 
   const cartData = cartRes?.data || {
@@ -67,10 +67,8 @@ export default function CheckoutPage() {
   };
 
   const items = cartData.items || [];
-
   const profile = profileRes?.data;
   const addresses = profile?.addresses || [];
-
   const deliveryCompanies = deliveryRes?.data || [];
 
   // 4. Checkout state
@@ -92,7 +90,7 @@ export default function CheckoutPage() {
   const [orderNote, setOrderNote] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
-
+  // 5. Prefill recipient information
   useEffect(() => {
     if (!profile) return;
 
@@ -104,7 +102,7 @@ export default function CheckoutPage() {
     }));
   }, [profile]);
 
-
+  // 6. Automatically select default address
   useEffect(() => {
     if (!selectedAddrId && addresses.length > 0) {
       const defaultAddress =
@@ -115,14 +113,14 @@ export default function CheckoutPage() {
     }
   }, [addresses, selectedAddrId]);
 
-
+  // 7. Automatically select first delivery company
   useEffect(() => {
     if (!deliveryCompanyId && deliveryCompanies.length > 0) {
       setDeliveryCompanyId(deliveryCompanies[0]._id);
     }
   }, [deliveryCompanies, deliveryCompanyId]);
 
- 
+  // 8. Save new address
   const saveAddressMutation = useMutation({
     mutationFn: () =>
       api
@@ -165,7 +163,7 @@ export default function CheckoutPage() {
     },
   });
 
- 
+  // 9. Place order
   const placeOrderMutation = useMutation({
     mutationFn: (payload) =>
       api
@@ -192,7 +190,7 @@ export default function CheckoutPage() {
     },
   });
 
-
+  // 10. Loading state
   if (loadingCart || loadingProfile || loadingDeliveries) {
     return (
       <div className="chk-page">
@@ -201,6 +199,7 @@ export default function CheckoutPage() {
     );
   }
 
+  // 11. Error state
   if (cartError || profileError || deliveryError) {
     return (
       <div className="chk-page">
@@ -216,6 +215,7 @@ export default function CheckoutPage() {
     );
   }
 
+  // 12. Empty cart
   if (items.length === 0) {
     return (
       <div className="chk-page">
@@ -234,7 +234,7 @@ export default function CheckoutPage() {
     );
   }
 
-
+  // 13. Calculate displayed totals
   const chosenDelivery =
     deliveryCompanies.find(
       (delivery) => delivery._id === deliveryCompanyId
@@ -248,7 +248,7 @@ export default function CheckoutPage() {
 
   const grandTotal = (subtotal + deliveryFee).toFixed(2);
 
-
+  // 14. Address form handler
   const handleAddressChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -258,7 +258,7 @@ export default function CheckoutPage() {
     }));
   };
 
-  
+  // 15. Place order handler
   const handlePlaceOrder = () => {
     setErrMsg("");
 
@@ -296,7 +296,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="chk-page">
-     
+      {/* HEADER */}
       <div className="chk-header">
         <div>
           <h1>Checkout</h1>
@@ -311,7 +311,7 @@ export default function CheckoutPage() {
         </Link>
       </div>
 
-     
+      {/* ERROR MESSAGE */}
       {errMsg && (
         <div className="chk-error">
           {errMsg}
@@ -319,9 +319,10 @@ export default function CheckoutPage() {
       )}
 
       <div className="chk-layout">
-    
+        {/* LEFT COLUMN */}
         <div className="chk-left-col">
-      
+
+          {/* 1. DELIVERY ADDRESS */}
           <section className="chk-card">
             <div className="chk-card-head">
               <h3>1. Delivery Address &amp; Contact</h3>
@@ -351,9 +352,12 @@ export default function CheckoutPage() {
               >
                 <div className="chk-row-2">
                   <div>
-                    <label>Label</label>
+                    <label htmlFor="addressLabel">
+                      Label
+                    </label>
 
                     <select
+                      id="addressLabel"
                       name="label"
                       value={newAddr.label}
                       onChange={handleAddressChange}
@@ -365,9 +369,12 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label>Recipient Name *</label>
+                    <label htmlFor="recipientName">
+                      Recipient Name *
+                    </label>
 
                     <input
+                      id="recipientName"
                       type="text"
                       name="recipientName"
                       value={newAddr.recipientName}
@@ -380,9 +387,12 @@ export default function CheckoutPage() {
 
                 <div className="chk-row-2">
                   <div>
-                    <label>Phone Number *</label>
+                    <label htmlFor="addressPhone">
+                      Phone Number *
+                    </label>
 
                     <input
+                      id="addressPhone"
                       type="tel"
                       name="phone"
                       value={newAddr.phone}
@@ -393,9 +403,12 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label>City / District *</label>
+                    <label htmlFor="addressCity">
+                      City / District *
+                    </label>
 
                     <input
+                      id="addressCity"
                       type="text"
                       name="city"
                       value={newAddr.city}
@@ -408,9 +421,12 @@ export default function CheckoutPage() {
 
                 <div className="chk-row-2">
                   <div>
-                    <label>Province</label>
+                    <label htmlFor="addressProvince">
+                      Province
+                    </label>
 
                     <input
+                      id="addressProvince"
                       type="text"
                       name="province"
                       value={newAddr.province}
@@ -420,9 +436,12 @@ export default function CheckoutPage() {
                   </div>
 
                   <div>
-                    <label>Street / Village / House No. *</label>
+                    <label htmlFor="addressStreet">
+                      Street / Village / House No. *
+                    </label>
 
                     <input
+                      id="addressStreet"
                       type="text"
                       name="street"
                       value={newAddr.street}
@@ -477,7 +496,9 @@ export default function CheckoutPage() {
 
                     <div>
                       <div className="chk-address-title">
-                        <strong>{addr.label || "Address"}</strong>
+                        <strong>
+                          {addr.label || "Address"}
+                        </strong>
 
                         {addr.isDefault && (
                           <span className="chk-default-badge">
@@ -505,7 +526,7 @@ export default function CheckoutPage() {
             )}
           </section>
 
-       
+          {/* 2. DELIVERY COMPANY */}
           <section className="chk-card">
             <div className="chk-card-head">
               <h3>2. Select Delivery Company</h3>
@@ -513,8 +534,8 @@ export default function CheckoutPage() {
 
             {deliveryCompanies.length === 0 ? (
               <div className="chk-error">
-                No delivery companies are currently available.
-                Please contact admin.
+                No delivery companies are currently available
+                for the sellers in your cart.
               </div>
             ) : (
               <div className="chk-radio-list">
@@ -548,9 +569,7 @@ export default function CheckoutPage() {
 
                       <span>
                         Delivery Fee: $
-                        {(
-                          Number(delivery.fee) || 0
-                        ).toFixed(2)}
+                        {(Number(delivery.fee) || 0).toFixed(2)}
                       </span>
                     </div>
                   </label>
@@ -559,7 +578,7 @@ export default function CheckoutPage() {
             )}
           </section>
 
-         
+          {/* 3. PAYMENT METHOD */}
           <section className="chk-card">
             <div className="chk-card-head">
               <h3>3. Payment Method</h3>
@@ -594,7 +613,7 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-        
+          {/* 4. DELIVERY NOTE */}
           <section className="chk-card">
             <div className="chk-card-head">
               <h3>4. Additional Information</h3>
@@ -607,8 +626,8 @@ export default function CheckoutPage() {
 
               <input
                 id="orderNote"
-                className="chk-note-input"
                 type="text"
+                className="chk-note-input"
                 value={orderNote}
                 onChange={(e) =>
                   setOrderNote(e.target.value)
@@ -619,11 +638,11 @@ export default function CheckoutPage() {
           </section>
         </div>
 
-   
+        {/* RIGHT COLUMN: ORDER SUMMARY */}
         <div className="chk-right-col">
           <section className="chk-card chk-summary">
             <h3>
-              Order Summary ({cartData.totalItems || items.length} items)
+              Order Summary ({cartData.totalItems ?? items.length} items)
             </h3>
 
             <div className="chk-summary-items">
@@ -669,9 +688,11 @@ export default function CheckoutPage() {
 
             <div className="chk-summary-row">
               <span>
-                Delivery ({chosenDelivery
+                Delivery (
+                {chosenDelivery
                   ? chosenDelivery.name
-                  : "None"})
+                  : "None"}
+                )
               </span>
 
               <strong>
@@ -691,7 +712,6 @@ export default function CheckoutPage() {
               disabled={
                 !selectedAddrId ||
                 !chosenDelivery ||
-                deliveryCompanies.length === 0 ||
                 placeOrderMutation.isPending
               }
               onClick={handlePlaceOrder}

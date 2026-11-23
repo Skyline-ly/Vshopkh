@@ -31,7 +31,8 @@ export default function AdminLayout() {
           <Link to="/admin/attributes">Attributes</Link>
           <Link to="/admin/product-types">Product Types</Link>
           <Link to="/admin/shops">User Shops</Link>
-          <Link to="/admin/delivery">Delivery</Link>
+          <Link to="/admin/delivery">Delivery Companies</Link>
+
         </aside>
 
         <main className="admin-content">

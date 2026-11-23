@@ -35,6 +35,7 @@ import PendingProducts from "./pages/admin/PendingProducts";
 import AdminUserShops from "./pages/admin/AdminUserShop";
 import AdminShopProducts from "./pages/admin/AdminShopProducts";
 import AdminDeliveries from "./pages/admin/AdminDelivery.jsx";
+import SellerDeliverySettings from "./pages/seller/SellerDelivery.jsx";
 
 
 
@@ -121,6 +122,8 @@ export default function App() {
             <Route path="/seller/products/:id" element={<ProductWizard />} />
             <Route path="/seller/products/:id/stock" element={<StockPrice />} />
             <Route path="/seller/orders" element={<SellerOrders />} />
+            <Route path="/seller/deliveries" element={<SellerDeliverySettings/>} />
+
           </Route>
 
           {/* 3. ADMIN ROUTES */}

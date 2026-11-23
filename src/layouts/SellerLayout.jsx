@@ -25,6 +25,8 @@ export default function SellerLayout() {
           <Link to="/seller/products/new">+ New Product</Link>
           <Link to="/seller/orders">Store Orders</Link>
           <Link to="/shop">View Shop</Link>
+          <Link to="/seller/deliveries">Shipping Settings</Link>
+
         </nav>
 
         <button onClick={handleLogout} className="btn-logout-seller">
