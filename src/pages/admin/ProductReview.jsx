@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getForReview,
@@ -8,16 +8,17 @@ import {
   approveRevision,
   rejectRevision,
 } from "../../api/product";
-import StatusBadge from "../../components/tatusBadge";
 import "../../styles/productReview.css";
 
-const formatVariantLabel = (v) =>
-  (v.combination || []).map((c) => c.value).filter(Boolean).join(" / ") ||
-  v.combinationKey;
+function StatusBadge({ product }) {
+  const isRev = product?.pendingRevision?.status === "pending";
+  const label = isRev ? "Pending Revision" : product?.status || "pending";
+  return <span className={`pr-badge pr-${product?.status}`}>{label}</span>;
+}
 
 export default function ProductReview() {
   const { id } = useParams();
-  const nav = useNavigate();
+  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const [reason, setReason] = useState("");
@@ -25,99 +26,97 @@ export default function ProductReview() {
   const [previewImg, setPreviewImg] = useState(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["review", id],
+    queryKey: ["admin-product-review", id],
     queryFn: () => getForReview(id),
   });
 
   const product = data?.data;
-  const isNew = product?.status === "pending";
-  const isRevision = product?.pendingRevision?.status === "pending";
+  const pending = product?.pendingRevision;
+  const isRevision = pending?.status === "pending";
+  const isNew = product?.status === "pending" && !isRevision;
 
   const onApprove = useMutation({
-    mutationFn: () => (isNew ? approveProduct(id) : approveRevision(id)),
+    mutationFn: () =>
+      isRevision ? approveRevision(id) : approveProduct(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pending-products"] });
-      nav("/admin/products");
+      navigate("/admin/products");
     },
-    onError: (err) => {
-      setErrMsg(err.response?.data?.message || "Failed to approve");
-    },
+    onError: (e) =>
+      setErrMsg(e.response?.data?.message || "Failed to approve product"),
   });
 
   const onReject = useMutation({
     mutationFn: () =>
-      isNew ? rejectProduct(id, reason) : rejectRevision(id, reason),
+      isRevision
+        ? rejectRevision(id, reason.trim())
+        : rejectProduct(id, reason.trim()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pending-products"] });
-      nav("/admin/products");
+      navigate("/admin/products");
     },
-    onError: (err) => {
-      setErrMsg(err.response?.data?.message || "Failed to reject");
-    },
+    onError: (e) =>
+      setErrMsg(e.response?.data?.message || "Failed to reject product"),
   });
 
-  if (isLoading || !product) {
-    return <div className="pr-page">Loading product details…</div>;
-  }
+  if (isLoading) return <div className="pr-page">Loading product review…</div>;
+  if (!product) return <div className="pr-page">Product not found.</div>;
 
-  const pending = product.pendingRevision;
-
-  const renderProductSection = (title, source, isProposed = false) => {
-    const options = source.options || [];
-    const variants = source.variants || [];
-    const optionSwatches = options.flatMap((opt) =>
-      (opt.values || [])
-        .filter((v) => v.image?.url)
-        .map((v) => ({
-          key: v._id || `${opt.attribute?._id}-${v.value}`,
-          label: v.value,
-          attrName: opt.attribute?.name || "",
-          url: v.image.url,
-        }))
+  const renderProductSection = (title, sectionData) => {
+    const options = sectionData?.options || [];
+    const activeVariants = (sectionData?.variants || []).filter(
+      (v) => v.isActive !== false
     );
 
     return (
-      <div className={`pr-card ${isProposed ? "pr-card-proposed" : ""}`}>
-        <div className="pr-card-header">
-          <span className={`pr-pill ${isProposed ? "proposed" : "live"}`}>
-            {title}
-          </span>
-          <span className="pr-count">{variants.length} Variant(s)</span>
+      <div className="pr-card">
+        <h3 className="pr-card-title">{title}</h3>
+
+        <div className="pr-field">
+          <span className="pr-label">Product Name</span>
+          <div className="pr-value">{sectionData?.name}</div>
         </div>
 
-        <div className="pr-field-group">
-          <label>Product Title</label>
-          <div className="pr-title-value">{source.name || product.name}</div>
+        <div className="pr-field">
+          <span className="pr-label">Description</span>
+          <div className="pr-value desc">
+            {sectionData?.description || "No description provided."}
+          </div>
         </div>
 
-        <div className="pr-field-group">
-          <label>Description</label>
-          <p className="pr-desc-value">
-            {source.description ?? product.description ?? "No description provided."}
-          </p>
-        </div>
-
-        {optionSwatches.length > 0 && (
-          <div className="pr-field-group">
-            <label>Option Media (Click to enlarge)</label>
-            <div className="pr-gallery">
-              {optionSwatches.map((img) => (
-                <button
-                  type="button"
-                  key={img.key}
-                  className="pr-swatch-card"
-                  onClick={() => setPreviewImg(img)}
-                >
-                  <img src={img.url} alt={img.label} />
-                  <span>{img.label}</span>
-                </button>
-              ))}
+        {options.length > 0 && (
+          <div className="pr-field">
+            <span className="pr-label">Variations &amp; Photos</span>
+            <div className="pr-swatch-grid">
+              {options.map((opt) =>
+                (opt.values || []).map((val) =>
+                  val.image?.url ? (
+                    <button
+                      key={`${opt.attribute?._id || opt.attribute}-${val.value}`}
+                      type="button"
+                      className="pr-swatch-item"
+                      onClick={() =>
+                        setPreviewImg({
+                          url: val.image.url,
+                          attrName: opt.attribute?.name,
+                          label: val.value,
+                        })
+                      }
+                    >
+                      <img src={val.image.url} alt={val.value} />
+                      <span>{val.value}</span>
+                    </button>
+                  ) : null
+                )
+              )}
             </div>
           </div>
         )}
 
-        <div className="pr-field-group" style={{ marginBottom: 0 }}>
-          <label>Pricing &amp; Inventory Matrix</label>
+        <div className="pr-field">
+          <span className="pr-label">
+            Pricing &amp; Inventory Matrix ({activeVariants.length} active)
+          </span>
           <div className="pr-table-wrap">
             <table className="pr-table">
               <thead>
@@ -129,32 +128,32 @@ export default function ProductReview() {
                 </tr>
               </thead>
               <tbody>
-                {variants.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="pr-empty-cell">
-                      No variants configured
-                    </td>
-                  </tr>
-                ) : (
-                  variants.map((v, idx) => (
+                {activeVariants.map((v, idx) => {
+                  const comboLabel =
+                    (v.combination || [])
+                      .map((c) => c.value)
+                      .filter(Boolean)
+                      .join(" / ") || v.combinationKey;
+
+                  return (
                     <tr key={v._id || idx}>
-                      <td className="pr-var-name">{formatVariantLabel(v)}</td>
                       <td>
-                        <code className="pr-sku">{v.sku || "—"}</code>
+                        <strong>{comboLabel}</strong>
                       </td>
+                      <td>{v.sku || "—"}</td>
                       <td className="pr-price">${Number(v.price).toFixed(2)}</td>
                       <td>
                         <span
-                          className={`pr-stock-pill ${
-                            v.stock > 0 ? "in-stock" : "out-stock"
+                          className={`pr-stock ${
+                            Number(v.stock) > 0 ? "in" : "out"
                           }`}
                         >
                           {v.stock} in stock
                         </span>
                       </td>
                     </tr>
-                  ))
-                )}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -165,7 +164,6 @@ export default function ProductReview() {
 
   return (
     <div className="pr-page">
-      {/* Top Header */}
       <div className="pr-header">
         <div>
           <div className="pr-title-row">
@@ -198,19 +196,16 @@ export default function ProductReview() {
 
       {errMsg && <div className="pr-alert-error">{errMsg}</div>}
 
-      {/* Main Comparison / Single Card Grid */}
       <div className={`pr-grid ${isRevision ? "two-col" : "one-col"}`}>
         {renderProductSection(
           isNew ? "Submitted Product Details" : "Current Live Product",
-          product,
-          false
+          product
         )}
 
         {isRevision &&
-          renderProductSection("Proposed Revision (Pending)", pending, true)}
+          renderProductSection("Proposed Revision (Pending)", pending)}
       </div>
 
-      {/* Moderation Decision Box */}
       {(isNew || isRevision) && (
         <div className="pr-decision-card">
           <h3>Moderation Decision</h3>
@@ -230,7 +225,9 @@ export default function ProductReview() {
             <button
               type="button"
               className="btn-pr-reject"
-              disabled={!reason.trim() || onReject.isPending || onApprove.isPending}
+              disabled={
+                !reason.trim() || onReject.isPending || onApprove.isPending
+              }
               onClick={() => onReject.mutate()}
             >
               {onReject.isPending ? "Rejecting…" : "Reject Submission"}
@@ -248,7 +245,6 @@ export default function ProductReview() {
         </div>
       )}
 
-      {/* Fullscreen Image Lightbox */}
       {previewImg && (
         <div className="pr-lightbox" onClick={() => setPreviewImg(null)}>
           <div

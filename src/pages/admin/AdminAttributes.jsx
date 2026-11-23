@@ -1,45 +1,36 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
-import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/adminAttributes.css";
 
-const BASE_PATH = "/attribute"; 
 const INPUT_TYPES = ["select", "text", "color", "number"];
 
 export default function AdminAttributes() {
   const [attributes, setAttributes] = useState([]);
-  const [tab, setTab] = useState("active"); 
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [search, setSearch] = useState("");
+  const [showTrash, setShowTrash] = useState(false);
 
-
+  // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAttr, setEditingAttr] = useState(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [inputType, setInputType] = useState("select");
+  const [optionsText, setOptionsText] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const fetchAttributes = async () => {
-    setLoading(true);
-    setError("");
     try {
-      const params = {
-        isActive: tab === "active" ? "true" : "false",
-        search,
-      };
-      if (typeFilter) params.inputType = typeFilter;
-      if (startDate) params.startDate = startDate;
-      if (endDate) params.endDate = endDate;
-
-      const res = await api.get(`${BASE_PATH}/`, { params });
-      setAttributes(res.data.data || []);
+      setLoading(true);
+      setError("");
+      const res = await api.get("/attribute", {
+        params: {
+          search: search.trim() || undefined,
+          isActive: showTrash ? "false" : "true",
+        },
+      });
+      setAttributes(res.data?.data || []);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load attributes");
     } finally {
@@ -49,58 +40,56 @@ export default function AdminAttributes() {
 
   useEffect(() => {
     fetchAttributes();
-  }, [tab, search, typeFilter, startDate, endDate]);
-
-  const handleTabChange = (newTab) => {
-    setTab(newTab);
-    setError("");
-    setSuccess("");
-  };
+  }, [search, showTrash]);
 
   const openCreateModal = () => {
     setEditingAttr(null);
     setName("");
     setCode("");
     setInputType("select");
+    setOptionsText("");
     setError("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (attr) => {
     setEditingAttr(attr);
-    setName(attr.name);
-    setCode(attr.code);
-    setInputType(attr.inputType);
+    setName(attr.name || "");
+    setCode(attr.code || "");
+    setInputType(attr.inputType || "select");
+    setOptionsText((attr.options || []).join(", "));
     setError("");
     setIsModalOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
+    if (!name.trim()) return;
 
-    if (!name.trim()) {
-      return setError("Attribute name is required");
-    }
+    const optionsArray =
+      inputType === "select"
+        ? optionsText
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
 
-    const payload = {
-      name: name.trim(),
-      inputType,
-    };
-    if (code.trim()) {
-      payload.code = code.trim();
-    }
-
-    setSubmitting(true);
     try {
+      setSubmitting(true);
+      setError("");
+      const payload = {
+        name: name.trim(),
+        code: code.trim() || undefined,
+        inputType,
+        options: optionsArray,
+      };
+
       if (editingAttr) {
-        await api.put(`${BASE_PATH}/update/${editingAttr._id}`, payload);
-        setSuccess("Attribute updated successfully");
+        await api.put(`/attribute/${editingAttr._id}`, payload);
       } else {
-        await api.post(`${BASE_PATH}/create`, payload);
-        setSuccess("Attribute created successfully");
+        await api.post("/attribute/create", payload);
       }
+
       setIsModalOpen(false);
       fetchAttributes();
     } catch (err) {
@@ -110,27 +99,19 @@ export default function AdminAttributes() {
     }
   };
 
-  const handleSoftDelete = async (id) => {
-    setError("");
-    setSuccess("");
-    if (!window.confirm("Move this attribute to trash?")) return;
-
+  const handleSoftDelete = async (attr) => {
+    if (!window.confirm(`Move "${attr.name}" to trash?`)) return;
     try {
-      const res = await api.delete(`${BASE_PATH}/delete/${id}`);
-      setSuccess(res.data.message || "Attribute moved to trash");
+      await api.delete(`/attribute/${attr._id}`);
       fetchAttributes();
     } catch (err) {
-  
-      setError(err.response?.data?.message || "Failed to move attribute to trash");
+      setError(err.response?.data?.message || "Failed to delete attribute");
     }
   };
 
-  const handleRestore = async (id) => {
-    setError("");
-    setSuccess("");
+  const handleRestore = async (attr) => {
     try {
-      const res = await api.patch(`${BASE_PATH}/restore/${id}`);
-      setSuccess(res.data.message || "Attribute restored");
+      await api.patch(`/attribute/restore/${attr._id}`);
       fetchAttributes();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to restore attribute");
@@ -138,124 +119,106 @@ export default function AdminAttributes() {
   };
 
   return (
-    <div className="attr-manager">
+    <div className="attr-page">
       <div className="attr-header">
         <div>
-          <h1>Attribute Management</h1>
+          <h1>Product Attributes</h1>
           <p className="attr-subtitle">
-            Define product options like Size, Color, Material, or Storage
+            Define reusable options like Color, Size, RAM, Brand, and Condition
           </p>
         </div>
 
-        <button onClick={openCreateModal} className="btn-create">
-          + New Attribute
-        </button>
+        <div className="attr-actions">
+          <button
+            type="button"
+            className="btn-trash-toggle"
+            onClick={() => setShowTrash((v) => !v)}
+          >
+            {showTrash ? "← Active Attributes" : "Trash"}
+          </button>
+
+          {!showTrash && (
+            <button
+              type="button"
+              className="btn-create"
+              onClick={openCreateModal}
+            >
+              + New Attribute
+            </button>
+          )}
+        </div>
       </div>
 
-    
       <div className="attr-toolbar">
-        <div className="attr-tabs">
-          <button
-            className={tab === "active" ? "tab-btn active" : "tab-btn"}
-            onClick={() => handleTabChange("active")}
-          >
-            Active Attributes
-          </button>
-          <button
-            className={tab === "trash" ? "tab-btn active trash" : "tab-btn"}
-            onClick={() => handleTabChange("trash")}
-          >
-            Trash
-          </button>
-        </div>
-
-        <div className="attr-filters">
-          <select
-            className="attr-select"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-          >
-            <option value="">All Input Types</option>
-            {INPUT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t.toUpperCase()}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="text"
-            className="attr-search"
-            placeholder="Search name or code..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <DateRangeFilter
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-          />
-        </div>
+        <input
+          type="text"
+          className="attr-search"
+          placeholder="Search attributes by name or code..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
-      {error && <div className="alert-error">{error}</div>}
-      {success && <div className="alert-success">{success}</div>}
+      {error && <div className="attr-error">{error}</div>}
 
-      {/* Table */}
-      <div className="attr-table-wrap">
-        {loading ? (
-          <p className="attr-empty">Loading attributes...</p>
-        ) : attributes.length === 0 ? (
-          <p className="attr-empty">No {tab} attributes found.</p>
-        ) : (
+      {loading ? (
+        <p>Loading attributes...</p>
+      ) : attributes.length === 0 ? (
+        <div className="attr-empty">
+          No {showTrash ? "trashed" : "active"} attributes found.
+        </div>
+      ) : (
+        <div className="attr-table-wrap">
           <table className="attr-table">
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Code (Slug)</th>
+                <th>Code</th>
                 <th>Input Type</th>
-                <th>Status</th>
+                <th>Predefined Options</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {attributes.map((attr) => (
                 <tr key={attr._id}>
-                  <td className="attr-name">{attr.name}</td>
                   <td>
-                    <code className="attr-code">{attr.code}</code>
+                    <strong>{attr.name}</strong>
                   </td>
                   <td>
-                    <span className={`type-badge type-${attr.inputType}`}>
-                      {attr.inputType}
-                    </span>
+                    <code>{attr.code}</code>
                   </td>
                   <td>
-                    <span className={attr.isActive ? "badge-active" : "badge-trash"}>
-                      {attr.isActive ? "Active" : "In Trash"}
-                    </span>
+                    <span className="type-badge">{attr.inputType}</span>
                   </td>
-                  <td className="attr-actions">
-                    {tab === "active" ? (
+                  <td>
+                    {attr.options?.length > 0
+                      ? attr.options.join(", ")
+                      : "—"}
+                  </td>
+                  <td className="row-actions">
+                    {!showTrash ? (
                       <>
                         <button
-                          onClick={() => openEditModal(attr)}
+                          type="button"
                           className="btn-edit"
+                          onClick={() => openEditModal(attr)}
                         >
                           Edit
                         </button>
                         <button
-                          onClick={() => handleSoftDelete(attr._id)}
-                          className="btn-trash"
+                          type="button"
+                          className="btn-delete"
+                          onClick={() => handleSoftDelete(attr)}
                         >
-                          Move to Trash
+                          Delete
                         </button>
                       </>
                     ) : (
                       <button
-                        onClick={() => handleRestore(attr._id)}
+                        type="button"
                         className="btn-restore"
+                        onClick={() => handleRestore(attr)}
                       >
                         Restore
                       </button>
@@ -265,10 +228,9 @@ export default function AdminAttributes() {
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
 
-     
       {isModalOpen && (
         <div className="modal-backdrop">
           <div className="modal-card">
@@ -281,7 +243,7 @@ export default function AdminAttributes() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g., Screen Size"
+                  placeholder="e.g., Condition"
                   required
                 />
               </div>
@@ -292,7 +254,7 @@ export default function AdminAttributes() {
                   type="text"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="e.g., screen-size"
+                  placeholder="e.g., condition"
                 />
               </div>
 
@@ -309,6 +271,18 @@ export default function AdminAttributes() {
                   ))}
                 </select>
               </div>
+
+              {inputType === "select" && (
+                <div className="modal-group">
+                  <label>Predefined Options (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={optionsText}
+                    onChange={(e) => setOptionsText(e.target.value)}
+                    placeholder="e.g., New, Secondhand"
+                  />
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button
