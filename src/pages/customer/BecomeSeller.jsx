@@ -1,215 +1,255 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { useAuth } from "../../context/auth";
-import "../../styles/sellerFlow.css";
 
-const USER_BASE = "/user"; 
 export default function BecomeSeller() {
-  const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
   const [businessName, setBusinessName] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
+  const [bankName, setBankName] = useState("ABA Bank");
+  const [bankAccountName, setBankAccountName] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [reportFile, setReportFile] = useState(null);
-  const [reportPreview, setReportPreview] = useState("");
+  const [errMsg, setErrMsg] = useState("");
 
-  const [loading, setLoading] = useState(false);
-  const [checkingStatus, setCheckingStatus] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  // Fetch Admin-uploaded form template
+  const { data: tplRes } = useQuery({
+    queryKey: ["seller-template"],
+    queryFn: () => api.get("/user/seller-template").then((r) => r.data),
+  });
+  const activeTemplate = tplRes?.data;
 
+  // Fetch user profile to check sellerStatus
+  const { data: profileRes } = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: () => api.get("/user/me").then((r) => r.data),
+  });
+  const user = profileRes?.data;
 
-  const syncMyProfile = async () => {
-    setCheckingStatus(true);
-    setError("");
-    try {
-      const res = await api.get(`${USER_BASE}/me`);
-      const freshUser = res.data.data;
+  const applyMut = useMutation({
+    mutationFn: () => {
+      const fd = new FormData();
+      fd.append("businessName", businessName.trim());
+      fd.append("businessAddress", businessAddress.trim());
+      fd.append("businessPhone", businessPhone.trim());
+      fd.append("bankName", bankName.trim());
+      fd.append("bankAccountName", bankAccountName.trim());
+      fd.append("bankAccountNumber", bankAccountNumber.trim());
+      fd.append("report", reportFile);
 
-  
-      if (freshUser.role === "seller") {
-        const refreshRes = await api.post("/auth/refresh");
-        localStorage.setItem("accessToken", refreshRes.data.data.accessToken);
-      }
+      return api
+        .post("/user/sellerApply", fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        })
+        .then((r) => r.data);
+    },
+    onSuccess: () => {
+      setErrMsg("");
+      navigate("/profile");
+    },
+    onError: (e) => {
+      setErrMsg(e.response?.data?.message || "Failed to submit application");
+    },
+  });
 
-      const updatedUser = {
-        ...user,
-        role: freshUser.role,
-        sellerStatus: freshUser.sellerStatus,
-      };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      setUser(updatedUser);
+  if (user?.sellerStatus === "pending") {
+    return (
+      <div style={{ maxWidth: 640, margin: "32px auto", padding: 24, background: "#fef3c7", borderRadius: 12, color: "#92400e" }}>
+        <h2>Application Under Review</h2>
+        <p>Your seller application has been submitted and is waiting for Admin approval.</p>
+      </div>
+    );
+  }
 
-      if (freshUser.role === "seller") {
-        navigate("/seller/dashboard");
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to refresh account status");
-    } finally {
-      setCheckingStatus(false);
-    }
-  };
+  if (user?.role === "seller" && user?.sellerStatus === "approved") {
+    return (
+      <div style={{ maxWidth: 640, margin: "32px auto", padding: 24, background: "#dcfce7", borderRadius: 12, color: "#166534" }}>
+        <h2>You are an Approved Seller!</h2>
+        <p>Go to your Seller Dashboard to start adding products.</p>
+      </div>
+    );
+  }
 
-  useEffect(() => {
-    syncMyProfile();
-  }, []);
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setReportFile(file);
-    setReportPreview(URL.createObjectURL(file));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setSuccess("");
-
-    if (!reportFile) {
-      return setError("Please upload your business report / ID document image.");
-    }
-
-    const formData = new FormData();
-    formData.append("businessName", businessName.trim());
-    formData.append("businessAddress", businessAddress.trim());
-    formData.append("businessPhone", businessPhone.trim());
-    formData.append("report", reportFile);
-
-    setLoading(true);
-    try {
-      const res = await api.post(`${USER_BASE}/sellerApply`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-      const updatedUser = { ...user, sellerStatus: "pending" };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      setUser(updatedUser);
-
-      setSuccess(res.data.message || "Application submitted successfully!");
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to submit application");
-    } finally {
-      setLoading(false);
-    }
+  const inputStyle = {
+    width: "100%",
+    padding: "9px 12px",
+    borderRadius: 8,
+    border: "1px solid #cbd5e1",
+    marginTop: 4,
+    marginBottom: 14,
+    boxSizing: "border-box",
   };
 
   return (
-    <div className="become-seller-wrap">
-      <div className="become-seller-card">
-        <div className="bs-header">
+    <div style={{ maxWidth: 680, margin: "24px auto", padding: 20, color: "#0f172a" }}>
+      <h1 style={{ marginBottom: 4 }}>Become a Seller</h1>
+      <p style={{ color: "#64748b", marginBottom: 18 }}>
+        Open your store on our marketplace. Complete your shop details, bank payout account, and registration form below.
+      </p>
+
+      {/* Step 1: Admin Registration Form Template (if uploaded) */}
+      {activeTemplate && (
+        <div
+          style={{
+            background: "#eff6ff",
+            border: "1px solid #bfdbfe",
+            borderRadius: 12,
+            padding: 16,
+            marginBottom: 20,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
           <div>
-            <h1>Become a Seller</h1>
-            <p>Open your store and start listing products on our marketplace</p>
+            <strong style={{ color: "#1e3a8a" }}>
+              Step 1: {activeTemplate.title}
+            </strong>
+            <p style={{ margin: "4px 0 0", fontSize: 13, color: "#334155" }}>
+              {activeTemplate.description}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={syncMyProfile}
-            className="btn-sync"
-            disabled={checkingStatus}
+
+          <a
+            href={activeTemplate.report?.url}
+            target="_blank"
+            rel="noreferrer"
+            download
+            style={{
+              background: "#2563eb",
+              color: "#fff",
+              padding: "9px 14px",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 600,
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
           >
-            {checkingStatus ? "Checking..." : "Refresh Status"}
-          </button>
+            View / Download Form
+          </a>
         </div>
+      )}
 
-        {error && <div className="bs-alert-error">{error}</div>}
-        {success && <div className="bs-alert-success">{success}</div>}
+      {errMsg && (
+        <div
+          style={{
+            background: "#fee2e2",
+            color: "#b91c1c",
+            padding: "10px 14px",
+            borderRadius: 8,
+            marginBottom: 16,
+            fontWeight: 600,
+          }}
+        >
+          {errMsg}
+        </div>
+      )}
 
-        {/* STATE 1: PENDING */}
-        {user?.sellerStatus === "pending" && (
-          <div className="bs-status-box pending">
-            <h3>Application Under Review</h3>
-            <p>
-              We received your seller application. An admin will review your
-              business document shortly. Click <strong>Refresh Status</strong>{" "}
-              above to check for updates.
-            </p>
-          </div>
-        )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          applyMut.mutate();
+        }}
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: 12,
+          padding: 20,
+        }}
+      >
+        <h3 style={{ marginTop: 0 }}>Shop Information</h3>
 
-   
-        {user?.sellerStatus === "suspended" && (
-          <div className="bs-status-box suspended">
-            <h3>Seller Account Suspended</h3>
-            <p>
-              Your seller privileges have been suspended by an administrator.
-              Please contact support for assistance.
-            </p>
-          </div>
-        )}
+        <label>Shop / Business Name *</label>
+        <input
+          style={inputStyle}
+          value={businessName}
+          onChange={(e) => setBusinessName(e.target.value)}
+          placeholder="e.g., Battambang Tech Store"
+          required
+        />
 
-  
-        {(user?.sellerStatus === "none" || user?.sellerStatus === "rejected") && (
-          <>
-            {user?.sellerStatus === "rejected" && (
-              <div className="bs-status-box rejected">
-                <h3>Previous Application Rejected</h3>
-                <p>
-                  Your earlier application was declined. You may update your
-                  business details and submit a new application below.
-                </p>
-              </div>
-            )}
+        <label>Shop Address *</label>
+        <input
+          style={inputStyle}
+          value={businessAddress}
+          onChange={(e) => setBusinessAddress(e.target.value)}
+          placeholder="e.g., Street 2, Krong Battambang"
+          required
+        />
 
-            <form onSubmit={handleSubmit} className="bs-form">
-              <div className="bs-group">
-                <label>Business / Store Name</label>
-                <input
-                  type="text"
-                  value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="e.g., Angkor Tech Store"
-                  required
-                />
-              </div>
+        <label>Business Phone *</label>
+        <input
+          style={inputStyle}
+          value={businessPhone}
+          onChange={(e) => setBusinessPhone(e.target.value)}
+          placeholder="e.g., 012 345 678"
+          required
+        />
 
-              <div className="bs-group">
-                <label>Business Address</label>
-                <input
-                  type="text"
-                  value={businessAddress}
-                  onChange={(e) => setBusinessAddress(e.target.value)}
-                  placeholder="e.g., Street 1, Krong Battambang"
-                  required
-                />
-              </div>
+        <h3>Bank Payout Details (For Order Settlements)</h3>
 
-              <div className="bs-group">
-                <label>Business Phone Number</label>
-                <input
-                  type="tel"
-                  value={businessPhone}
-                  onChange={(e) => setBusinessPhone(e.target.value)}
-                  placeholder="e.g., +855 12 345 678"
-                  required
-                />
-              </div>
+        <label>Bank Name *</label>
+        <select
+          style={inputStyle}
+          value={bankName}
+          onChange={(e) => setBankName(e.target.value)}
+        >
+          <option value="ABA Bank">ABA Bank</option>
+          <option value="ACLEDA Bank">ACLEDA Bank</option>
+          <option value="Wing Bank">Wing Bank</option>
+          <option value="Canadia Bank">Canadia Bank</option>
+        </select>
 
-              <div className="bs-group">
-                <label>Business License / Report Document (Image)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  required
-                />
-              </div>
+        <label>Bank Account Holder Name *</label>
+        <input
+          style={inputStyle}
+          value={bankAccountName}
+          onChange={(e) => setBankAccountName(e.target.value)}
+          placeholder="e.g., SOKHA CHAN"
+          required
+        />
 
-              {reportPreview && (
-                <div className="bs-preview">
-                  <img src={reportPreview} alt="Document preview" />
-                </div>
-              )}
+        <label>Bank Account Number *</label>
+        <input
+          style={inputStyle}
+          value={bankAccountNumber}
+          onChange={(e) => setBankAccountNumber(e.target.value)}
+          placeholder="e.g., 001 234 567"
+          required
+        />
 
-              <button type="submit" className="btn-submit-seller" disabled={loading}>
-                {loading ? "Submitting Application..." : "Submit Seller Application"}
-              </button>
-            </form>
-          </>
-        )}
-      </div>
+        <h3>Completed Registration Form / Document *</h3>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => setReportFile(e.target.files?.[0] || null)}
+          required
+          style={{ marginBottom: 18 }}
+        />
+
+        <button
+          type="submit"
+          disabled={applyMut.isPending}
+          style={{
+            width: "100%",
+            background: "#10b981",
+            color: "#ffffff",
+            border: "none",
+            padding: "11px 16px",
+            borderRadius: 8,
+            fontWeight: 700,
+            fontSize: 15,
+            cursor: "pointer",
+          }}
+        >
+          {applyMut.isPending ? "Submitting Application..." : "Submit Seller Application"}
+        </button>
+      </form>
     </div>
   );
 }
