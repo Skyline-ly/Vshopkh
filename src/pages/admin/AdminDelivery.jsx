@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
 import api from "../../api/axios";
+
+const PAGE_SIZE = 15;
 
 export default function AdminDeliveries() {
   const qc = useQueryClient();
@@ -9,6 +12,7 @@ export default function AdminDeliveries() {
   const [estimatedDays, setEstimatedDays] = useState("1–2 days");
   const [editingId, setEditingId] = useState(null);
   const [errMsg, setErrMsg] = useState("");
+  const [page, setPage] = useState(1);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-deliveries"],
@@ -16,6 +20,15 @@ export default function AdminDeliveries() {
   });
 
   const companies = data?.data || [];
+  const pageCount = Math.max(1, Math.ceil(companies.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleCompanies = companies.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+  const firstResult =
+    companies.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(currentPage * PAGE_SIZE, companies.length);
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -30,6 +43,7 @@ export default function AdminDeliveries() {
       setEstimatedDays("1–2 days");
       setEditingId(null);
       setErrMsg("");
+      setPage(1);
       qc.invalidateQueries({ queryKey: ["admin-deliveries"] });
     },
     onError: (err) => setErrMsg(err.response?.data?.message || "Failed to save"),
@@ -47,38 +61,30 @@ export default function AdminDeliveries() {
   });
 
   return (
-    <div style={{ padding: 24, color: "#f8fafc", maxWidth: 860 }}>
+    <div className="admin-delivery-page">
       <h1>Delivery Companies</h1>
-      <p style={{ color: "#94a3b8", marginBottom: 20 }}>
+      <p className="delivery-subtitle">
         Manage couriers and shipping fees shown to customers at checkout
       </p>
 
-      {errMsg && <p style={{ color: "#fca5a5" }}>{errMsg}</p>}
+      {errMsg && <p className="delivery-error">{errMsg}</p>}
 
-   
       <form
         onSubmit={(e) => {
           e.preventDefault();
           saveMut.mutate();
         }}
-        style={{
-          display: "grid",
-          gridTemplateColumns: "2fr 1fr 1.2fr auto",
-          gap: 10,
-          background: "#1e293b",
-          padding: 16,
-          borderRadius: 12,
-          marginBottom: 20,
-        }}
+        className="delivery-form"
       >
         <input
+          className="delivery-input"
           placeholder="Courier Name (e.g., J&T Express)"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          style={{ padding: 9, borderRadius: 8 }}
         />
         <input
+          className="delivery-input"
           type="number"
           step="0.01"
           min="0"
@@ -86,101 +92,132 @@ export default function AdminDeliveries() {
           value={fee}
           onChange={(e) => setFee(e.target.value)}
           required
-          style={{ padding: 9, borderRadius: 8 }}
         />
         <input
+          className="delivery-input"
           placeholder="ETA (e.g., 1–2 days)"
           value={estimatedDays}
           onChange={(e) => setEstimatedDays(e.target.value)}
-          style={{ padding: 9, borderRadius: 8 }}
         />
         <button
           type="submit"
           disabled={saveMut.isPending}
-          style={{
-            background: "#2563eb",
-            color: "#fff",
-            border: "none",
-            padding: "9px 16px",
-            borderRadius: 8,
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
+          className="delivery-add-button"
         >
           {editingId ? "Update" : "+ Add"}
         </button>
       </form>
 
-      {/* List */}
       {isLoading ? (
-        <p>Loading…</p>
+        <p className="delivery-loading">Loading…</p>
       ) : (
-        <div style={{ background: "#1e293b", borderRadius: 12, overflow: "hidden" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <div className="delivery-table-wrap">
+          <table className="delivery-table">
             <thead>
-              <tr style={{ background: "#0f172a", color: "#94a3b8", fontSize: 12 }}>
-                <th style={{ padding: 12 }}>Courier Name</th>
-                <th style={{ padding: 12 }}>Shipping Fee</th>
-                <th style={{ padding: 12 }}>ETA</th>
-                <th style={{ padding: 12 }}>Status</th>
-                <th style={{ padding: 12 }}>Actions</th>
+              <tr>
+                <th>Courier Name</th>
+                <th>Shipping Fee</th>
+                <th>ETA</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {companies.map((c) => (
-                <tr key={c._id} style={{ borderTop: "1px solid #334155" }}>
-                  <td style={{ padding: 12, fontWeight: 600 }}>{c.name}</td>
-                  <td style={{ padding: 12 }}>${Number(c.fee).toFixed(2)}</td>
-                  <td style={{ padding: 12, color: "#94a3b8" }}>{c.estimatedDays}</td>
-                  <td style={{ padding: 12 }}>
+              {visibleCompanies.map((c) => (
+                <tr key={c._id}>
+                  <td className="delivery-company-name">{c.name}</td>
+                  <td>${Number(c.fee).toFixed(2)}</td>
+                  <td className="delivery-company-eta">{c.estimatedDays}</td>
+                  <td>
                     <button
+                      type="button"
+                      className={`delivery-status ${
+                        c.isActive ? "active" : "inactive"
+                      }`}
+                      disabled={toggleActiveMut.isPending}
                       onClick={() => toggleActiveMut.mutate(c)}
-                      style={{
-                        background: c.isActive ? "#15803d" : "#475569",
-                        color: "#fff",
-                        border: "none",
-                        padding: "4px 10px",
-                        borderRadius: 999,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
                     >
                       {c.isActive ? "Active" : "Inactive"}
                     </button>
                   </td>
-                  <td style={{ padding: 12, display: "flex", gap: 8 }}>
-                    <button
-                      onClick={() => {
-                        setEditingId(c._id);
-                        setName(c.name);
-                        setFee(c.fee);
-                        setEstimatedDays(c.estimatedDays);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete ${c.name}?`)) {
-                          deleteMut.mutate(c._id);
-                        }
-                      }}
-                      style={{ color: "#f87171" }}
-                    >
-                      Delete
-                    </button>
+                  <td>
+                    <div className="delivery-actions">
+                      <button
+                        type="button"
+                        className="delivery-edit-button"
+                        onClick={() => {
+                          setEditingId(c._id);
+                          setName(c.name);
+                          setFee(c.fee);
+                          setEstimatedDays(c.estimatedDays);
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="delivery-delete-button"
+                        onClick={() => {
+                          if (window.confirm(`Delete ${c.name}?`)) {
+                            deleteMut.mutate(c._id);
+                          }
+                        }}
+                      >
+                        Delete
+                      </button>
+                      <details className="delivery-more-actions">
+                        <summary aria-label={`More actions for ${c.name}`}>
+                          <MoreHorizontal size={16} aria-hidden="true" />
+                        </summary>
+                        <div className="delivery-more-menu">
+                          <button
+                            type="button"
+                            disabled={toggleActiveMut.isPending}
+                            onClick={() => toggleActiveMut.mutate(c)}
+                          >
+                            {c.isActive ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      </details>
+                    </div>
                   </td>
                 </tr>
               ))}
               {companies.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ padding: 20, textAlign: "center", color: "#94a3b8" }}>
+                  <td colSpan={5} className="delivery-empty">
                     No delivery companies added yet.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+        </div>
+      )}
+      {!isLoading && companies.length > 0 && (
+        <div className="admin-list-pagination delivery-pagination">
+          <span>
+            Showing {firstResult}–{lastResult} of {companies.length} results
+          </span>
+          <div>
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              ‹ Prev
+            </button>
+            <span>
+              {currentPage}/{pageCount}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage >= pageCount}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Next ›
+            </button>
+          </div>
         </div>
       )}
     </div>

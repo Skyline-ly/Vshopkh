@@ -1,49 +1,57 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowUpRight, Eye, Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/sellerFlow.css";
 
 export default function AdminUserShops() {
-  const [shops, setShops] = useState([]);
-  const [statusFilter, setStatusFilter] = useState(""); // "" | "approved" | "suspended"
+  const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const fetchShops = async () => {
-    setLoading(true);
-    setError("");
-    try {
+  const {
+    data: shopsResult,
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [
+      "admin-seller-shops",
+      statusFilter,
+      search,
+      startDate,
+      endDate,
+      page,
+    ],
+    queryFn: async () => {
       const params = { search, page, limit: 15 };
       if (statusFilter) params.status = statusFilter;
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
 
       const res = await api.get("/product/shops", { params });
-      setShops(res.data.data?.shops || []);
-      setPages(res.data.data?.pages || 1);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load user shops");
-    } finally {
-      setLoading(false);
-    }
-  };
+      return res.data.data;
+    },
+  });
 
-  useEffect(() => {
-    fetchShops();
-  }, [statusFilter, search, page, startDate, endDate]);
+  const shops = shopsResult?.shops || [];
+  const pages = shopsResult?.pages || 1;
+  const total = shopsResult?.total || 0;
+  const error = queryError
+    ? queryError.response?.data?.message || "Failed to load user shops"
+    : "";
+  const firstResult = total === 0 ? 0 : (page - 1) * 15 + 1;
+  const lastResult = Math.min(page * 15, total);
 
   return (
     <div className="admin-approvals">
       <div className="aa-header">
         <div>
-          <h1>User Shops</h1>
-          <p>View all merchant profiles, shop names, and product counts</p>
+          <h1>Seller Shops &amp; Accounts</h1>
+          <p>Manage and monitor all seller profiles, shop names, and products.</p>
         </div>
       </div>
 
@@ -67,16 +75,20 @@ export default function AdminUserShops() {
           ))}
         </div>
 
-        <input
-          type="text"
-          className="aa-search"
-          placeholder="Search owner username or email..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
+        <label className="aa-search-wrap">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            className="aa-search"
+            placeholder="Search owner username or email..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Search seller username or email"
+          />
+        </label>
         <DateRangeFilter
           startDate={startDate}
           endDate={endDate}
@@ -93,80 +105,104 @@ export default function AdminUserShops() {
 
       {error && <div className="aa-alert-error">{error}</div>}
 
-      <div className="aa-table-wrap">
-        {loading ? (
-          <p className="aa-empty">Loading shops...</p>
-        ) : shops.length === 0 ? (
-          <p className="aa-empty">No user shops found.</p>
-        ) : (
-          <table className="aa-table">
-            <thead>
-              <tr>
-                <th>Shop Name</th>
-                <th>Owner Profile</th>
-                <th>Contact &amp; Address</th>
-                <th>Products</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shops.map((shop) => (
-                <tr key={shop._id}>
-                  <td>
-                    <div className="aa-user-name">{shop.shopName}</div>
-                  </td>
-
-                  <td>
-                    <div>{shop.username}</div>
-                    <div className="aa-user-email">{shop.email}</div>
-                  </td>
-
-                  <td>
-                    <div>{shop.businessPhone}</div>
-                    <small className="aa-muted">{shop.businessAddress}</small>
-                  </td>
-
-                  <td>
-                    <strong>{shop.totalProducts}</strong> total{" "}
-                    <span className="aa-muted">({shop.liveProducts} live)</span>
-                  </td>
-
-                  <td>
-                    <span className={`status-badge status-${shop.sellerStatus}`}>
-                      {shop.sellerStatus}
-                    </span>
-                  </td>
-
-                  <td>
-                    <Link
-                      to={`/admin/shops/${shop._id}`}
-                      className="btn-aa-approve"
-                      style={{ textDecoration: "none", display: "inline-block" }}
-                    >
-                      View Products ({shop.totalProducts})
-                    </Link>
-                  </td>
+      <div className="aa-table-panel">
+        <div className="aa-table-wrap">
+          {loading ? (
+            <p className="aa-empty">Loading shops...</p>
+          ) : shops.length === 0 ? (
+            <p className="aa-empty">No user shops found.</p>
+          ) : (
+            <table className="aa-table">
+              <thead>
+                <tr>
+                  <th>Shop Name</th>
+                  <th>Owner Profile</th>
+                  <th>Contact &amp; Address</th>
+                  <th>Products</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+              </thead>
+              <tbody>
+                {shops.map((shop) => (
+                  <tr key={shop._id}>
+                    <td>
+                      <div className="aa-shop-cell">
+                        <span className="aa-shop-avatar" aria-hidden="true">
+                          {(shop.shopName || "S").charAt(0).toUpperCase()}
+                        </span>
+                        <strong className="aa-user-name">{shop.shopName}</strong>
+                      </div>
+                    </td>
 
-      {pages > 1 && (
-        <div className="aa-pagination">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {pages}
-          </span>
-          <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
+                    <td>
+                      <div>{shop.username}</div>
+                      <div className="aa-user-email">{shop.email}</div>
+                    </td>
+
+                    <td>
+                      <div>{shop.businessPhone}</div>
+                      <small className="aa-muted">{shop.businessAddress}</small>
+                    </td>
+
+                    <td>
+                      <strong>{shop.totalProducts ?? 0}</strong> total{" "}
+                      <span className="aa-muted">
+                        ({shop.liveProducts ?? 0} live)
+                      </span>
+                    </td>
+
+                    <td>
+                      <span className={`status-badge status-${shop.sellerStatus}`}>
+                        {shop.sellerStatus}
+                      </span>
+                    </td>
+
+                    <td>
+                      <Link
+                        to={`/admin/shops/${shop._id}`}
+                        className="aa-view-link"
+                        aria-label={`View ${shop.shopName} products`}
+                      >
+                        <Eye size={15} aria-hidden="true" />
+                        View
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
-      )}
+
+        <footer className="aa-shops-pagination">
+          <span>
+            Showing {firstResult}–{lastResult} of {total} results
+          </span>
+          <div>
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              ‹
+            </button>
+            <span>
+              {page}/{pages}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={page >= pages || loading}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              ›
+            </button>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

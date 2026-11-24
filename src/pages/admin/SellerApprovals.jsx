@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FileText, Mail, MoreHorizontal } from "lucide-react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/sellerFlow.css";
@@ -226,53 +227,32 @@ export default function SellerApprovals() {
   };
 
   return (
-    <div className="admin-approvals">
+    <div className="admin-approvals seller-approvals-page">
       <div className="aa-header">
         <div>
           <h1>Seller Applications &amp; Management</h1>
           <p>
             Manage the official seller registration form template and review
-            seller applications
+            seller applications.
           </p>
         </div>
       </div>
 
       {/* Template card */}
-      <div
-        style={{
-          background: "#1e293b",
-          border: "1px solid #334155",
-          borderRadius: 12,
-          padding: 16,
-          marginBottom: 20,
-          color: "#f8fafc",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-            marginBottom: 12,
-          }}
-        >
+      <div className="seller-template-card">
+        <div className="seller-template-card__header">
           <div>
-            <strong style={{ fontSize: 15 }}>
-              Official Blank Seller Registration Form (Cloudinary)
-            </strong>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>
+            <div className="seller-template-description">
               Upload the blank form so customers can download, fill it, and
               submit when applying.
             </div>
           </div>
 
           {template?.report?.url && (
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="seller-template-actions">
               <button
                 type="button"
-                className="aa-tab"
+                className="seller-template-preview"
                 onClick={() => setPreviewUrl(template.report.url)}
               >
                 Preview Current Form
@@ -281,15 +261,7 @@ export default function SellerApprovals() {
                 type="button"
                 onClick={handleDeleteTemplate}
                 disabled={tplUploading}
-                style={{
-                  background: "#dc2626",
-                  color: "#fff",
-                  border: "none",
-                  padding: "7px 12px",
-                  borderRadius: 8,
-                  cursor: "pointer",
-                  fontWeight: 600,
-                }}
+                className="seller-template-delete"
               >
                 Delete Form
               </button>
@@ -299,37 +271,25 @@ export default function SellerApprovals() {
 
         <form
           onSubmit={handleUploadTemplate}
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            alignItems: "center",
-          }}
+          className="seller-template-form"
         >
           <input
             type="text"
-            className="aa-search"
+            className="aa-search seller-template-title"
             value={tplTitle}
             onChange={(e) => setTplTitle(e.target.value)}
             placeholder="Form title (e.g., Seller Registration Form)"
           />
           <input
             type="file"
+            className="seller-template-file"
             accept="image/*"
             onChange={(e) => setTplFile(e.target.files?.[0] || null)}
           />
           <button
             type="submit"
             disabled={!tplFile || tplUploading}
-            style={{
-              background: "#10b981",
-              color: "#fff",
-              border: "none",
-              padding: "8px 16px",
-              borderRadius: 8,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            className="seller-template-upload"
           >
             {tplUploading
               ? "Uploading..."
@@ -341,7 +301,7 @@ export default function SellerApprovals() {
       </div>
 
       {/* Filters */}
-      <div className="aa-toolbar">
+      <div className="aa-toolbar seller-approvals-toolbar">
         <div className="aa-tabs">
           {[
             { label: "Pending", val: "pending" },
@@ -366,7 +326,7 @@ export default function SellerApprovals() {
 
         <input
           type="text"
-          className="aa-search"
+          className="aa-search seller-approvals-search"
           placeholder="Search username or email..."
           value={search}
           onChange={(e) => {
@@ -399,8 +359,8 @@ export default function SellerApprovals() {
       ) : users.length === 0 ? (
         <p>No records found for this filter.</p>
       ) : (
-        <div className="aa-table-wrap">
-          <table className="aa-table">
+        <div className="aa-table-wrap seller-approvals-table-wrap">
+          <table className="aa-table seller-approvals-table">
             <thead>
               <tr>
                 <th>User</th>
@@ -421,11 +381,11 @@ export default function SellerApprovals() {
                       <div>
                         <strong>{u.username}</strong>
                       </div>
-                      <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                      <div className="seller-approval-secondary">
                         {u.email}
                       </div>
                       {u.phone && (
-                        <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                        <div className="seller-approval-secondary">
                           {u.phone}
                         </div>
                       )}
@@ -433,7 +393,7 @@ export default function SellerApprovals() {
 
                     <td>
                       {latestApp ? (
-                        <div style={{ fontSize: 13 }}>
+                        <div className="seller-approval-business">
                           <div>
                             <strong>{latestApp.businessName}</strong>
                           </div>
@@ -466,9 +426,10 @@ export default function SellerApprovals() {
                       {latestApp?.report?.url ? (
                         <button
                           type="button"
-                          className="aa-tab"
+                          className="seller-report-button"
                           onClick={() => setPreviewUrl(latestApp.report.url)}
                         >
+                          <FileText size={13} aria-hidden="true" />
                           View Report
                         </button>
                       ) : (
@@ -481,7 +442,7 @@ export default function SellerApprovals() {
                         {u.sellerStatus || "none"}
                       </span>
                       {latestApp?.status && (
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                        <div className="seller-approval-secondary">
                           App: {latestApp.status}
                         </div>
                       )}
@@ -489,20 +450,14 @@ export default function SellerApprovals() {
 
                     <td>
                       {latestApp?.reason ? (
-                        <span style={{ fontSize: 13 }}>{latestApp.reason}</span>
+                        <span>{latestApp.reason}</span>
                       ) : (
                         <span style={{ color: "#64748b" }}>—</span>
                       )}
                     </td>
 
                     <td>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: 6,
-                        }}
-                      >
+                      <div className="aa-row-actions">
                         {latestApp?.status === "pending" && (
                           <>
                             <button
@@ -582,6 +537,18 @@ export default function SellerApprovals() {
                             Un-suspend
                           </button>
                         )}
+
+                        <details className="seller-more-actions">
+                          <summary aria-label={`More actions for ${u.username}`}>
+                            <MoreHorizontal size={16} aria-hidden="true" />
+                          </summary>
+                          <div className="seller-more-actions__menu">
+                            <a href={`mailto:${u.email}`}>
+                              <Mail size={14} aria-hidden="true" />
+                              Email seller
+                            </a>
+                          </div>
+                        </details>
                       </div>
                     </td>
                   </tr>
@@ -594,7 +561,7 @@ export default function SellerApprovals() {
 
       {/* Pagination */}
       {pages > 1 && (
-        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+        <div className="aa-pagination seller-approvals-pagination">
           <button
             type="button"
             className="aa-tab"
@@ -623,7 +590,10 @@ export default function SellerApprovals() {
           className="aa-modal-backdrop"
           onClick={() => setActionModal(null)}
         >
-          <div className="aa-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="aa-modal seller-approvals-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3>
               {actionModal.type === "reject" ? "Reject" : "Suspend"}{" "}
               {actionModal.username}
@@ -660,8 +630,7 @@ export default function SellerApprovals() {
           onClick={() => setPreviewUrl("")}
         >
           <div
-            className="aa-modal"
-            style={{ maxWidth: 680 }}
+            className="aa-modal seller-approvals-modal seller-approvals-modal--preview"
             onClick={(e) => e.stopPropagation()}
           >
             <img
@@ -673,7 +642,7 @@ export default function SellerApprovals() {
                 objectFit: "contain",
               }}
             />
-            <div style={{ marginTop: 10, textAlign: "right" }}>
+            <div className="seller-approvals-modal__actions">
               <a
                 href={previewUrl}
                 target="_blank"

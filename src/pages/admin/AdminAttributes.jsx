@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import "../../styles/adminAttributes.css";
 
 const INPUT_TYPES = ["select", "text", "color", "number"];
+const PAGE_SIZE = 15;
 
 export default function AdminAttributes() {
   const [attributes, setAttributes] = useState([]);
@@ -10,6 +11,7 @@ export default function AdminAttributes() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [showTrash, setShowTrash] = useState(false);
+  const [page, setPage] = useState(1);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -41,6 +43,16 @@ export default function AdminAttributes() {
   useEffect(() => {
     fetchAttributes();
   }, [search, showTrash]);
+
+  const pageCount = Math.max(1, Math.ceil(attributes.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleAttributes = attributes.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+  const firstResult =
+    attributes.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(currentPage * PAGE_SIZE, attributes.length);
 
   const openCreateModal = () => {
     setEditingAttr(null);
@@ -132,7 +144,10 @@ export default function AdminAttributes() {
           <button
             type="button"
             className="btn-trash-toggle"
-            onClick={() => setShowTrash((v) => !v)}
+            onClick={() => {
+              setShowTrash((v) => !v);
+              setPage(1);
+            }}
           >
             {showTrash ? "← Active Attributes" : "Trash"}
           </button>
@@ -155,7 +170,10 @@ export default function AdminAttributes() {
           className="attr-search"
           placeholder="Search attributes by name or code..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -180,7 +198,7 @@ export default function AdminAttributes() {
               </tr>
             </thead>
             <tbody>
-              {attributes.map((attr) => (
+              {visibleAttributes.map((attr) => (
                 <tr key={attr._id}>
                   <td>
                     <strong>{attr.name}</strong>
@@ -228,6 +246,30 @@ export default function AdminAttributes() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {!loading && attributes.length > 0 && (
+        <div className="attr-pagination">
+          <span>
+            Showing {firstResult}–{lastResult} of {attributes.length} results
+          </span>
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <span>
+            Page {currentPage} of {pageCount}
+          </span>
+          <button
+            type="button"
+            disabled={currentPage >= pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </button>
         </div>
       )}
 

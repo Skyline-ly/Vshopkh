@@ -36,7 +36,7 @@ export default function AdminCategories() {
         search,
         isActive: tab === "active" ? "true" : "false",
         page,
-        limit: 10,
+        limit: 15,
       };
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;

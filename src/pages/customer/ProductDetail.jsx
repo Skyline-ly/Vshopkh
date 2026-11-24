@@ -8,6 +8,7 @@ import "../../styles/product.css";
 export default function ProductDetail() {
   const { id } = useParams();
   const qc = useQueryClient();
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["public-product", id],
     queryFn: () => getPublicProduct(id),
@@ -18,51 +19,130 @@ export default function ProductDetail() {
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState("");
   const [isErr, setIsErr] = useState(false);
+  const [showAllSpecs, setShowAllSpecs] = useState(false);
+
+  const options = product?.options || [];
 
   const variant = useMemo(() => {
     const activeVariants = (product?.variants || []).filter(
       (item) => item.isActive !== false
     );
     if (!activeVariants.length) return null;
-
-    const options = product.options || [];
     if (!options.length) return activeVariants[0];
 
-    const allOptionsSelected = options.every((option) => {
+    const allSelected = options.every((option) => {
       const attributeId = String(option.attribute?._id || option.attribute);
       return Boolean(selected[attributeId]);
     });
-    if (!allOptionsSelected) return null;
+    if (!allSelected) return null;
 
-    return activeVariants.find((item) =>
-      (item.combination || []).every((choice) => {
-        const attributeId = String(
-          choice.attribute?._id || choice.attribute
-        );
-        return selected[attributeId] === choice.value;
-      })
+    return (
+      activeVariants.find((item) =>
+        (item.combination || []).every((choice) => {
+          const attributeId = String(
+            choice.attribute?._id || choice.attribute
+          );
+          return selected[attributeId] === choice.value;
+        })
+      ) || null
     );
-  }, [product, selected]);
-
+  }, [product, selected, options]);
 
   const displayImage = useMemo(() => {
     if (variant?.image?.url) return variant.image.url;
-    for (const opt of product?.options || []) {
+
+    for (const opt of options) {
       const attrId = String(opt.attribute?._id || opt.attribute);
-      const valObj = (opt.values || []).find((v) => v.value === selected[attrId]);
+      const valObj = (opt.values || []).find(
+        (v) => v.value === selected[attrId]
+      );
       if (valObj?.image?.url) return valObj.image.url;
     }
-    for (const opt of product?.options || []) {
+
+    for (const opt of options) {
       const firstImg = (opt.values || []).find((v) => v.image?.url);
       if (firstImg) return firstImg.image.url;
     }
-    return null;
-  }, [product, variant, selected]);
+
+    const firstVariantImg = (product?.variants || []).find(
+      (v) => v.isActive !== false && v.image?.url
+    );
+    return firstVariantImg?.image?.url || null;
+  }, [product, variant, selected, options]);
+
+  const thumbs = useMemo(() => {
+    const urls = new Set();
+    if (displayImage) urls.add(displayImage);
+    for (const opt of options) {
+      for (const v of opt.values || []) {
+        if (v.image?.url) urls.add(v.image.url);
+      }
+    }
+    for (const v of product?.variants || []) {
+      if (v.isActive !== false && v.image?.url) urls.add(v.image.url);
+    }
+    return [...urls].slice(0, 6);
+  }, [displayImage, options, product]);
+
+  const [mainImage, setMainImage] = useState(null);
+  const activeImage = mainImage || displayImage;
+
+  const specRows = useMemo(() => {
+    if (!product) return [];
+    const rows = [];
+    const brandLabel = product.brandName || product.brand?.name;
+    if (brandLabel) rows.push({ label: "Brand", value: brandLabel });
+    if (Array.isArray(product.specifications)) {
+      for (const s of product.specifications) {
+        if (s?.label && s?.value) {
+          rows.push({ label: s.label, value: s.value });
+        }
+      }
+    }
+    return rows;
+  }, [product]);
+
+  const visibleSpecs = showAllSpecs ? specRows : specRows.slice(0, 6);
+
+  const stockLabel = (() => {
+    if (!options.length) {
+      const v = (product?.variants || []).find((x) => x.isActive !== false);
+      if (!v) return "Unavailable";
+      if (v.stock <= 0) return "Out of stock";
+      if (v.stock <= 5) return `Only ${v.stock} left`;
+      return "In stock";
+    }
+    if (!variant) return "Select all options";
+    if (variant.stock <= 0) return "Out of stock";
+    if (variant.stock <= 5) return `Only ${variant.stock} left`;
+    return "In stock";
+  })();
+
+  const stockTone =
+    stockLabel === "Out of stock" || stockLabel === "Unavailable"
+      ? "danger"
+      : stockLabel.startsWith("Only")
+      ? "warn"
+      : stockLabel === "Select all options"
+      ? "muted"
+      : "ok";
+
+  const selectValue = (attrId, value) => {
+    setSelected((s) => ({ ...s, [attrId]: value }));
+    setQty(1);
+    setMsg("");
+    setMainImage(null);
+  };
 
   const addToCart = async () => {
     if (!variant) {
       setIsErr(true);
-      setMsg("Select all options");
+      setMsg("Select all options first");
+      return;
+    }
+    if (variant.stock < qty) {
+      setIsErr(true);
+      setMsg("Not enough stock for this quantity");
       return;
     }
     try {
@@ -81,6 +161,7 @@ export default function ProductDetail() {
   };
 
   if (isLoading) return <div className="prod-page">Loading product…</div>;
+
   if (isError || !product) {
     return (
       <div className="prod-page">
@@ -94,93 +175,206 @@ export default function ProductDetail() {
     );
   }
 
+  const canAdd = Boolean(variant && variant.stock >= qty);
+
   return (
-    <div className="prod-page" style={{ maxWidth: 900 }}>
-      <div className="prod-header">
-        <h1>{product.name}</h1>
+    <div className="prod-page pd-page">
+      <div className="pd-topbar">
         <Link className="btn" to="/shop">
           ← Back to Shop
         </Link>
       </div>
 
-      {displayImage && (
-        <img
-          src={displayImage}
-          alt={product.name}
-          style={{
-            width: 280,
-            height: 280,
-            objectFit: "cover",
-            borderRadius: 12,
-            marginBottom: 16,
-          }}
-        />
-      )}
-
-      <p className="prod-meta">{product.description}</p>
-      <p>{product.seller?.username && `Sold by ${product.seller.username}`}</p>
-
-      {(product.options || []).map((opt) => (
-        <div
-          key={opt.attribute?._id || opt.attribute}
-          style={{ marginBottom: 12 }}
-        >
-          <strong>{opt.attribute?.name || "Option"}</strong>
-          <div className="prod-actions" style={{ marginTop: 6 }}>
-            {(opt.values || []).map((val) => {
-              const attrId = String(opt.attribute?._id || opt.attribute);
-              const active = selected[attrId] === val.value;
-              return (
-                <button
-                  key={val._id || val.value}
-                  className={`btn ${active ? "btn-active" : ""}`}
-                  onClick={() => {
-                    setSelected((s) => ({ ...s, [attrId]: val.value }));
-                    setQty(1);
-                  }}
-                >
-                  {val.value}
-                </button>
-              );
-            })}
+      <div className="pd-layout">
+        {/* LEFT: gallery */}
+        <div className="pd-gallery">
+          <div className="pd-main-image">
+            {activeImage ? (
+              <img src={activeImage} alt={product.name} />
+            ) : (
+              <div className="pd-image-placeholder">No image</div>
+            )}
           </div>
-        </div>
-      ))}
 
-      <div className="prod-card">
-        <p>
-          Price:{" "}
-          <b>
-            {variant
-              ? `$${variant.price}`
-              : product.minPrice != null
-              ? `From $${product.minPrice}`
-              : "—"}
-          </b>
-        </p>
-        <p>Stock: {variant ? variant.stock : "Select options"}</p>
-        <input
-          type="number"
-          min={1}
-          max={variant?.stock || 1}
-          value={qty}
-          onChange={(e) => {
-            const max = variant?.stock || 1;
-            const val = Math.max(1, Number(e.target.value) || 1);
-            setQty(Math.min(max, val));
-          }}
-          style={{ width: 80 }}
-        />
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={!variant || variant.stock < qty}
-          onClick={addToCart}
-          style={{ marginLeft: 8 }}
-        >
-          Add to cart
-        </button>
-        {msg && <p className={isErr ? "msg-danger" : "msg-ok"}>{msg}</p>}
+          {thumbs.length > 1 && (
+            <div className="pd-thumbs">
+              {thumbs.map((url) => (
+                <button
+                  key={url}
+                  type="button"
+                  className={`pd-thumb ${activeImage === url ? "active" : ""}`}
+                  onClick={() => setMainImage(url)}
+                >
+                  <img src={url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT: buy box */}
+        <div className="pd-buybox">
+          <h1 className="pd-title">{product.name}</h1>
+
+          {product.seller?.username && (
+            <p className="pd-seller">Sold by {product.seller.username}</p>
+          )}
+
+          <div className="pd-price-row">
+            <span className="pd-price">
+              {variant
+                ? `$${Number(variant.price).toFixed(2)}`
+                : product.minPrice != null
+                ? `From $${Number(product.minPrice).toFixed(2)}`
+                : "—"}
+            </span>
+            {variant?.compareAtPrice > variant?.price && (
+              <span className="pd-compare">
+                ${Number(variant.compareAtPrice).toFixed(2)}
+              </span>
+            )}
+          </div>
+
+          <p className={`pd-stock pd-stock-${stockTone}`}>{stockLabel}</p>
+
+          {/* Options */}
+          {options.map((opt) => {
+            const attrId = String(opt.attribute?._id || opt.attribute);
+            const attrName = opt.attribute?.name || "Option";
+            const chosen = selected[attrId];
+            const hasImages = (opt.values || []).some((v) => v.image?.url);
+
+            return (
+              <div key={attrId} className="pd-option">
+                <div className="pd-option-label">
+                  {attrName}
+                  {chosen ? (
+                    <span className="pd-option-value">: {chosen}</span>
+                  ) : null}
+                </div>
+
+                <div className={`pd-option-values ${hasImages ? "swatches" : "pills"}`}>
+                  {(opt.values || []).map((val) => {
+                    const active = chosen === val.value;
+                    if (hasImages && val.image?.url) {
+                      return (
+                        <button
+                          key={val._id || val.value}
+                          type="button"
+                          title={val.value}
+                          className={`pd-swatch ${active ? "active" : ""}`}
+                          onClick={() => selectValue(attrId, val.value)}
+                        >
+                          <img src={val.image.url} alt={val.value} />
+                          <span>{val.value}</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
+                        key={val._id || val.value}
+                        type="button"
+                        className={`pd-pill ${active ? "active" : ""}`}
+                        onClick={() => selectValue(attrId, val.value)}
+                      >
+                        {val.value}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Qty + CTA */}
+          <div className="pd-cta-row">
+            <div className="pd-qty">
+              <button
+                type="button"
+                className="pd-qty-btn"
+                disabled={qty <= 1}
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={variant?.stock || 99}
+                value={qty}
+                onChange={(e) => {
+                  const n = Math.max(1, Number(e.target.value) || 1);
+                  setQty(n);
+                }}
+              />
+              <button
+                type="button"
+                className="pd-qty-btn"
+                disabled={variant ? qty >= variant.stock : false}
+                onClick={() =>
+                  setQty((q) =>
+                    variant ? Math.min(variant.stock, q + 1) : q + 1
+                  )
+                }
+              >
+                +
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary pd-add"
+              disabled={!canAdd}
+              onClick={addToCart}
+            >
+              Add to cart
+            </button>
+          </div>
+
+          {msg && (
+            <p className={isErr ? "msg-danger" : "msg-ok"} role="status">
+              {msg}
+              {!isErr && (
+                <>
+                  {" "}
+                  <Link to="/cart">View cart</Link>
+                </>
+              )}
+            </p>
+          )}
+
+          {product.description && (
+            <div className="pd-desc">
+              <h3>About this item</h3>
+              <p>{product.description}</p>
+            </div>
+          )}
+
+          {specRows.length > 0 && (
+            <div className="pd-specs">
+              <h3>Specifications</h3>
+              <table>
+                <tbody>
+                  {visibleSpecs.map((row) => (
+                    <tr key={row.label}>
+                      <th>{row.label}</th>
+                      <td>{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {specRows.length > 6 && (
+                <button
+                  type="button"
+                  className="pd-see-more"
+                  onClick={() => setShowAllSpecs((v) => !v)}
+                >
+                  {showAllSpecs ? "∧ See less" : "∨ See more"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

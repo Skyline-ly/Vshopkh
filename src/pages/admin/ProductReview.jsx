@@ -198,7 +198,7 @@ export default function ProductReview() {
 
       <div className={`pr-grid ${isRevision ? "two-col" : "one-col"}`}>
         {renderProductSection(
-          isNew ? "Submitted Product Details" : "Current Live Product",
+          isNew ? "Submitted Product Details" : "Product Details",
           product
         )}
 

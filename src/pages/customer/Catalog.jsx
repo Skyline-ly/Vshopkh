@@ -1,348 +1,323 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
 import {
-    getPublicProductTypeFilters,
-    getPublicProductTypes,
-    getPublicProducts,
+  getPublicProductTypeFilters,
+  getPublicProducts,
 } from "../../api/product";
 import "../../styles/product.css";
 
 const DEFAULT_SORT = "-createdAt";
 
 export default function Catalog() {
-    const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("");
-    const [productType, setProductType] = useState("");
-    const [sort, setSort] = useState(DEFAULT_SORT);
-    const [page, setPage] = useState(1);
-    const [filterValues, setFilterValues] = useState({});
-    const [appliedFilters, setAppliedFilters] = useState({});
-    const [priceRange, setPriceRange] = useState({ minPrice: "", maxPrice: "" });
-    const [appliedPriceRange, setAppliedPriceRange] = useState({
-        minPrice: "",
-        maxPrice: "",
-    });
+  const [searchParams] = useSearchParams();
 
-    const categoriesQuery = useQuery({
-        queryKey: ["public-categories"],
-        queryFn: () =>
-            api
-                .get("/category/getAllCategory", {
-                    params: { isActive: "true", limit: 100 },
-                })
-                .then((response) => response.data.data || []),
-    });
+  const search = searchParams.get("search") || "";
+  const category = searchParams.get("category") || "";
+  const productType = searchParams.get("productType") || "";
 
-    const productTypesQuery = useQuery({
-        queryKey: ["public-product-types"],
-        queryFn: getPublicProductTypes,
-    });
+  const [brand, setBrand] = useState("");
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const [page, setPage] = useState(1);
+  const [filterValues, setFilterValues] = useState({});
+  const [appliedFilters, setAppliedFilters] = useState({});
+  const [priceRange, setPriceRange] = useState({ minPrice: "", maxPrice: "" });
+  const [appliedPriceRange, setAppliedPriceRange] = useState({
+    minPrice: "",
+    maxPrice: "",
+  });
 
-    const filtersQuery = useQuery({
-        queryKey: ["public-product-type-filters", productType],
-        queryFn: () => getPublicProductTypeFilters(productType),
-        enabled: Boolean(productType),
-    });
+  const [filterOpen, setFilterOpen] = useState(false);
 
-    const selectedAttributes = Object.fromEntries(
-        Object.entries(appliedFilters).filter(([, value]) => value)
+  // Open popup when category or product type is chosen from navbar
+  useEffect(() => {
+    setPage(1);
+    setBrand("");
+    setFilterValues({});
+    setAppliedFilters({});
+    setPriceRange({ minPrice: "", maxPrice: "" });
+    setAppliedPriceRange({ minPrice: "", maxPrice: "" });
+
+    if (category || productType) {
+      setFilterOpen(true);
+    } else {
+      setFilterOpen(false);
+    }
+  }, [search, category, productType]);
+
+  const brandsQuery = useQuery({
+    queryKey: ["public-brands", productType],
+    queryFn: () =>
+      api
+        .get("/brand/public", {
+          params: productType ? { productType } : {},
+        })
+        .then((r) => r.data.data || []),
+  });
+
+  const filtersQuery = useQuery({
+    queryKey: ["public-product-type-filters", productType],
+    queryFn: () => getPublicProductTypeFilters(productType),
+    enabled: Boolean(productType),
+  });
+
+  const selectedAttributes = Object.fromEntries(
+    Object.entries(appliedFilters).filter(([, value]) => value)
+  );
+
+  const params = { page, limit: 12, sort };
+  if (search.trim()) params.search = search.trim();
+  if (category) params.category = category;
+  if (productType) params.productType = productType;
+  if (brand) params.brand = brand;
+  if (Object.keys(selectedAttributes).length) {
+    params.attributes = JSON.stringify(selectedAttributes);
+  }
+  if (appliedPriceRange.minPrice) params.minPrice = appliedPriceRange.minPrice;
+  if (appliedPriceRange.maxPrice) params.maxPrice = appliedPriceRange.maxPrice;
+
+  const productsQuery = useQuery({
+    queryKey: ["catalog-products", params],
+    queryFn: () => getPublicProducts(params),
+  });
+
+  const brands = brandsQuery.data || [];
+  const availableFilters = filtersQuery.data?.data?.attributes || [];
+  const products = productsQuery.data?.data || [];
+  const pagination = productsQuery.data?.pagination;
+  const resultCount = pagination?.total ?? products.length;
+
+  const applyFilters = () => {
+    setAppliedFilters(
+      Object.fromEntries(
+        Object.entries(filterValues).filter(([, value]) => value)
+      )
     );
-    const params = {
-        page,
-        limit: 12,
-        sort,
-    };
-    if (search.trim()) params.search = search.trim();
-    if (category) params.category = category;
-    if (productType) params.productType = productType;
-    if (Object.keys(selectedAttributes).length) {
-        params.attributes = JSON.stringify(selectedAttributes);
-    }
-    if (appliedPriceRange.minPrice) {
-        params.minPrice = appliedPriceRange.minPrice;
-    }
-    if (appliedPriceRange.maxPrice) {
-        params.maxPrice = appliedPriceRange.maxPrice;
-    }
+    setAppliedPriceRange(priceRange);
+    setPage(1);
+    setFilterOpen(false);
+  };
 
-    const productsQuery = useQuery({
-        queryKey: ["catalog-products", params],
-        queryFn: () => getPublicProducts(params),
-    });
+  const clearExtraFilters = () => {
+    setBrand("");
+    setSort(DEFAULT_SORT);
+    setPage(1);
+    setFilterValues({});
+    setAppliedFilters({});
+    setPriceRange({ minPrice: "", maxPrice: "" });
+    setAppliedPriceRange({ minPrice: "", maxPrice: "" });
+  };
 
-    const categories = categoriesQuery.data || [];
-    const productTypes = productTypesQuery.data?.data || [];
-    const visibleProductTypes = productTypes.filter(
-        (type) => !category || type.category?._id === category
-    );
-    const availableFilters = filtersQuery.data?.data?.attributes || [];
-    const products = productsQuery.data?.data || [];
-    const pagination = productsQuery.data?.pagination;
+  const formatPrice = (item) => {
+    if (item.minPrice == null) return "—";
+    if (item.minPrice === item.maxPrice) return `$${item.minPrice}`;
+    return `$${item.minPrice} – $${item.maxPrice}`;
+  };
 
-    const changeCategory = (value) => {
-        setCategory(value);
-        setProductType("");
-        setFilterValues({});
-        setAppliedFilters({});
-        setPage(1);
-    };
+  const hasNavFilter = Boolean(category || productType);
 
-    const changeProductType = (value) => {
-        setProductType(value);
-        setFilterValues({});
-        setAppliedFilters({});
-        setPage(1);
-    };
+  return (
+    <div className="prod-page catalog-page">
+      {filterOpen && (
+        <div
+          className="filter-modal-backdrop"
+          onClick={() => setFilterOpen(false)}
+        >
+          <div
+            className="filter-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product filters"
+          >
+            <div className="filter-modal-header">
+              <h2>Refine results</h2>
+              <button
+                type="button"
+                className="filter-modal-close"
+                onClick={() => setFilterOpen(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
 
-    const applyFilters = () => {
-        setAppliedFilters(
-            Object.fromEntries(
-                Object.entries(filterValues).filter(([, value]) => value)
-            )
-        );
-        setAppliedPriceRange(priceRange);
-        setPage(1);
-    };
+            <div className="filter-modal-body">
+              <label>
+                <span>Brand</span>
+                <select
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                >
+                  <option value="">All brands</option>
+                  {brands.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-    const clearFilters = () => {
-        setSearch("");
-        setCategory("");
-        setProductType("");
-        setSort(DEFAULT_SORT);
-        setPage(1);
-        setFilterValues({});
-        setAppliedFilters({});
-        setPriceRange({ minPrice: "", maxPrice: "" });
-        setAppliedPriceRange({ minPrice: "", maxPrice: "" });
-    };
+              <label>
+                <span>Sort</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                  <option value="-createdAt">Newest</option>
+                  <option value="createdAt">Oldest</option>
+                  <option value="name">Name (A–Z)</option>
+                  <option value="-name">Name (Z–A)</option>
+                  <option value="minPrice">Price ↑</option>
+                  <option value="-minPrice">Price ↓</option>
+                </select>
+              </label>
 
-    const requestError =
-        categoriesQuery.error ||
-        productTypesQuery.error ||
-        filtersQuery.error ||
-        productsQuery.error;
-
-    return (
-        <div className="prod-page catalog-page">
-            <header className="prod-header">
-                <div>
-                    <h1>Shop</h1>
-                    <p className="prod-meta">Browse products by category and type.</p>
-                </div>
+              <label>
+                <span>Min price</span>
                 <input
-                    aria-label="Search products"
-                    placeholder="Search products…"
-                    value={search}
-                    onChange={(event) => {
-                        setSearch(event.target.value);
-                        setPage(1);
-                    }}
+                  type="number"
+                  min="0"
+                  value={priceRange.minPrice}
+                  onChange={(e) =>
+                    setPriceRange((p) => ({ ...p, minPrice: e.target.value }))
+                  }
+                  placeholder="0"
                 />
-            </header>
+              </label>
 
-            <section className="catalog-filters" aria-label="Product filters">
-                <div className="catalog-filter-row">
-                    <label>
-                        Category
-                        <select
-                            value={category}
-                            onChange={(event) => changeCategory(event.target.value)}
-                            disabled={categoriesQuery.isLoading}
-                        >
-                            <option value="">All categories</option>
-                            {categories.map((item) => (
-                                <option key={item._id} value={item._id}>
-                                    {item.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+              <label>
+                <span>Max price</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={priceRange.maxPrice}
+                  onChange={(e) =>
+                    setPriceRange((p) => ({ ...p, maxPrice: e.target.value }))
+                  }
+                  placeholder="Any"
+                />
+              </label>
 
-                    <label>
-                        Product type
-                        <select
-                            value={productType}
-                            onChange={(event) => changeProductType(event.target.value)}
-                            disabled={productTypesQuery.isLoading}
-                        >
-                            <option value="">All product types</option>
-                            {visibleProductTypes.map((item) => (
-                                <option key={item._id} value={item._id}>
-                                    {item.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label>
-                        Sort by
-                        <select
-                            value={sort}
-                            onChange={(event) => {
-                                setSort(event.target.value);
-                                setPage(1);
-                            }}
-                        >
-                            <option value="-createdAt">Newest</option>
-                            <option value="createdAt">Oldest</option>
-                            <option value="name">Name (A–Z)</option>
-                            <option value="-name">Name (Z–A)</option>
-                            <option value="minPrice">Price (low to high)</option>
-                            <option value="-minPrice">Price (high to low)</option>
-                        </select>
-                    </label>
-                </div>
-
-                {productType && (
-                    <div className="catalog-attribute-filters">
-                        {filtersQuery.isLoading && <p>Loading type filters…</p>}
-                        {!filtersQuery.isLoading && availableFilters.length === 0 && (
-                            <p className="prod-meta">
-                                This product type has no available variant filters.
-                            </p>
-                        )}
-                        {availableFilters.map(({ attribute, values }) => (
-                            <label key={attribute._id}>
-                                {attribute.name}
-                                <select
-                                    value={filterValues[attribute._id] || ""}
-                                    onChange={(event) =>
-                                        setFilterValues((current) => ({
-                                            ...current,
-                                            [attribute._id]: event.target.value,
-                                        }))
-                                    }
-                                    disabled={!values.length}
-                                >
-                                    <option value="">Any {attribute.name.toLowerCase()}</option>
-                                    {values.map((value) => (
-                                        <option key={value} value={value}>
-                                            {value}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        ))}
-                    </div>
-                )}
-
-                <div className="catalog-filter-row catalog-price-row">
-                    <label>
-                        Minimum price
-                        <input
-                            type="number"
-                            min="0"
-                            value={priceRange.minPrice}
-                            onChange={(event) =>
-                                setPriceRange((current) => ({
-                                    ...current,
-                                    minPrice: event.target.value,
-                                }))
-                            }
-                            placeholder="Any"
-                        />
-                    </label>
-                    <label>
-                        Maximum price
-                        <input
-                            type="number"
-                            min="0"
-                            value={priceRange.maxPrice}
-                            onChange={(event) =>
-                                setPriceRange((current) => ({
-                                    ...current,
-                                    maxPrice: event.target.value,
-                                }))
-                            }
-                            placeholder="Any"
-                        />
-                    </label>
-                    <div className="catalog-filter-actions">
-                        <button type="button" className="btn btn-primary" onClick={applyFilters}>
-                            Apply filters
-                        </button>
-                        <button type="button" className="btn" onClick={clearFilters}>
-                            Clear all
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            {requestError && (
-                <p className="alert-error" role="alert">
-                    {requestError?.response?.data?.message ||
-                        requestError?.message ||
-                        "Some product filters or products could not be loaded."}
-                </p>
-            )}
-
-            {productsQuery.isLoading ? (
-                <p>Loading products…</p>
-            ) : products.length ? (
-                <div className="catalog-grid">
-                    {products.map((product) => (
-                        <Link
-                            key={product._id}
-                            to={`/products/${product._id}`}
-                            className="prod-card catalog-card"
-                        >
-                            {product.image?.url ? (
-                                <img
-                                    src={product.image.url}
-                                    alt={product.name}
-                                    className="catalog-img"
-                                />
-                            ) : (
-                                <div className="catalog-placeholder" aria-hidden="true" />
-                            )}
-                            <h2>{product.name}</h2>
-                            <p className="prod-meta">
-                                {product.productType?.name}
-                                {product.category?.name ? ` · ${product.category.name}` : ""}
-                            </p>
-                            <p className="catalog-price">
-                                {product.minPrice != null ? `$${product.minPrice}` : "Price unavailable"}
-                                {product.maxPrice != null && product.maxPrice !== product.minPrice
-                                    ? ` – $${product.maxPrice}`
-                                    : ""}
-                            </p>
-                            <span className={product.isSoldOut ? "msg-danger" : "msg-ok"}>
-                                {product.isSoldOut ? "Sold out" : `${product.totalStock} in stock`}
-                            </span>
-                        </Link>
-                    ))}
-                </div>
-            ) : (
-                !requestError && <p className="prod-meta">No products match these filters.</p>
-            )}
-
-            {pagination && pagination.totalPages > 1 && (
-                <nav className="catalog-pagination" aria-label="Product pages">
-                    <button
-                        type="button"
-                        className="btn"
-                        onClick={() => setPage((current) => Math.max(1, current - 1))}
-                        disabled={page <= 1}
-                    >
-                        Previous
-                    </button>
-                    <span>
-                        Page {pagination.page} of {pagination.totalPages}
-                    </span>
-                    <button
-                        type="button"
-                        className="btn"
-                        onClick={() =>
-                            setPage((current) => Math.min(pagination.totalPages, current + 1))
+              {productType && availableFilters.length > 0 && (
+                <div className="filter-modal-attrs">
+                  {availableFilters.map(({ attribute, values }) => (
+                    <label key={attribute._id}>
+                      <span>{attribute.name}</span>
+                      <select
+                        value={filterValues[attribute._id] || ""}
+                        onChange={(e) =>
+                          setFilterValues((c) => ({
+                            ...c,
+                            [attribute._id]: e.target.value,
+                          }))
                         }
-                        disabled={page >= pagination.totalPages}
-                    >
-                        Next
-                    </button>
-                </nav>
-            )}
+                      >
+                        <option value="">All</option>
+                        {values.map((val) => (
+                          <option key={val} value={val}>
+                            {val}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="filter-modal-footer">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={clearExtraFilters}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={applyFilters}
+              >
+                Apply filters
+              </button>
+            </div>
+          </div>
         </div>
-    );
+      )}
+
+      <div className="catalog-results-bar">
+        <p>
+          {productsQuery.isLoading
+            ? "Looking for products…"
+            : `${resultCount} product${resultCount === 1 ? "" : "s"}`}
+        </p>
+      </div>
+
+      {productsQuery.isLoading ? (
+        <div className="catalog-grid">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="catalog-card catalog-skeleton" />
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="prod-empty catalog-empty">
+          <h3>Nothing here yet</h3>
+          <p className="prod-meta">Try another category or clear filters.</p>
+        </div>
+      ) : (
+        <div className="catalog-grid">
+          {products.map((item) => (
+            <Link
+              key={item._id}
+              to={`/products/${item._id}`}
+              className="catalog-card"
+            >
+              <div className="catalog-card-media">
+                {item.image?.url ? (
+                  <img src={item.image.url} alt={item.name} loading="lazy" />
+                ) : (
+                  <div className="catalog-card-placeholder">No image</div>
+                )}
+                {item.isSoldOut && (
+                  <span className="catalog-sold-out">Sold out</span>
+                )}
+              </div>
+              <div className="catalog-card-body">
+                {(item.brandName || item.brand?.name) && (
+                  <span className="catalog-brand">
+                    {item.brandName || item.brand?.name}
+                  </span>
+                )}
+                <h3>{item.name}</h3>
+                <p className="catalog-price">{formatPrice(item)}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="catalog-pagination">
+          <button
+            type="button"
+            className="btn"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            ← Previous
+          </button>
+          <span>
+            Page {pagination.page} of {pagination.totalPages}
+          </span>
+          <button
+            type="button"
+            className="btn"
+            disabled={page >= pagination.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Next →
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }

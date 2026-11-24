@@ -91,7 +91,7 @@ export default function AdminProductTypes() {
         search,
         sort,
         page,
-        limit: 10,
+        limit: 15,
       };
 
       if (categoryFilter) {

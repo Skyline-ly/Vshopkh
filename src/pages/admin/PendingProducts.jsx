@@ -7,16 +7,32 @@ import { getPending } from "../../api/product";
 export default function PendingProducts() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["pending-products", startDate, endDate],
+    queryKey: ["pending-products", startDate, endDate, page],
     queryFn: () =>
       getPending({
+        page,
+        limit: pageSize,
         ...(startDate ? { startDate } : {}),
         ...(endDate ? { endDate } : {}),
       }),
   });
 
   const products = data?.data || [];
+  const total = data?.pagination?.total ?? products.length;
+  const totalPages = data?.pagination?.totalPages ?? 1;
+  const firstResult = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastResult = Math.min(page * pageSize, total);
+  const firstVisiblePage = Math.min(
+    Math.max(1, page - 2),
+    Math.max(1, totalPages - 4)
+  );
+  const pageNumbers = Array.from(
+    { length: Math.min(totalPages, 5) },
+    (_, index) => firstVisiblePage + index
+  );
 
   return (
     <div className="prod-page">
@@ -24,8 +40,14 @@ export default function PendingProducts() {
       <DateRangeFilter
         startDate={startDate}
         endDate={endDate}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
+        onStartDateChange={(value) => {
+          setStartDate(value);
+          setPage(1);
+        }}
+        onEndDateChange={(value) => {
+          setEndDate(value);
+          setPage(1);
+        }}
       />
       {isLoading && <p>Loading products…</p>}
       {isError && (
@@ -54,6 +76,39 @@ export default function PendingProducts() {
           </div>
         ))}
       </div>
+      {!isLoading && !isError && total > 0 && (
+        <footer className="ord-pagination">
+          <span>
+            Showing {firstResult}–{lastResult} of {total} results
+          </span>
+          <nav aria-label="Pending product pages">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              ‹ Prev
+            </button>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-current={pageNumber === page ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next ›
+            </button>
+          </nav>
+        </footer>
+      )}
     </div>
   );
 }
