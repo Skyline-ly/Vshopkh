@@ -4,7 +4,6 @@ import {
   NavLink,
   Outlet,
   useNavigate,
-  useLocation,
   useSearchParams,
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -17,7 +16,6 @@ import "../styles/layouts.css";
 export default function CustomerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -118,7 +116,7 @@ export default function CustomerLayout() {
   return (
     <div className="customer-theme">
       <header className="customer-navbar">
-        <Link to="/shop" className="customer-logo">
+        <Link to="/" className="customer-logo">
           MyStore
         </Link>
 
@@ -167,6 +165,15 @@ export default function CustomerLayout() {
         </div>
 
         <nav className="customer-links" aria-label="Main">
+          <NavLink
+            to="/shop"
+            className={({ isActive }) =>
+              isActive ? "cust-link active" : "cust-link"
+            }
+          >
+            Shop
+          </NavLink>
+
           {user?.role === "customer" && (
             <>
               <NavLink
@@ -181,12 +188,12 @@ export default function CustomerLayout() {
                 )}
               </NavLink>
               <NavLink
-                to="/orders"
+                to="/chat"
                 className={({ isActive }) =>
                   isActive ? "cust-link active" : "cust-link"
                 }
               >
-                Orders
+                Messages
               </NavLink>
               {user.sellerStatus === "none" && (
                 <Link to="/become-seller" className="become-seller-pill">
