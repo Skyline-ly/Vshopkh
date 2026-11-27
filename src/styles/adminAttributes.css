@@ -181,13 +181,20 @@
   gap: 8px;
 }
 
-.attr-actions button {
+.attr-actions button,
+.attr-trash-toggle {
   border: none;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.attr-trash-toggle {
+  border: 1px solid #334155;
+  background: #182334;
+  color: #dbe5f1;
 }
 
 .btn-edit {

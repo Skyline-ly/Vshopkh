@@ -1,0 +1,103 @@
+/* MyStore homepage content. CustomerLayout owns the global navbar/search. */
+.home-page {
+  width: min(1200px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 28px 0 48px;
+  color: #111827;
+}
+.home-hero {
+  min-height: 330px; display: grid; grid-template-columns: 1.15fr .85fr;
+  align-items: center; overflow: hidden; position: relative; padding: 42px 54px;
+  border-radius: 24px; background: linear-gradient(120deg,#eef4ff 0%,#f5f7ff 55%,#e7efff 100%);
+}
+.home-hero-copy { position: relative; z-index: 1; }
+.home-eyebrow { display: inline-block; margin-bottom: 14px; color: #2563eb; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; }
+.home-hero h1 { margin: 0; color: #111827; font-size: clamp(38px,5vw,58px); line-height: 1.06; letter-spacing: -2px; }
+.home-hero-copy > p { max-width: 430px; margin: 18px 0 24px; color: #64748b; font-size: 16px; line-height: 1.6; }
+.home-primary-button,.home-promo-button { display: inline-flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 12px; background: #2563eb; color: white; text-decoration: none; font-weight: 700; transition: transform .18s ease,background .18s ease; }
+.home-primary-button:hover,.home-promo-button:hover { background: #1d4ed8; transform: translateY(-2px); }
+.home-hero-note { margin-top: 18px; color: #64748b; font-size: 12px; }
+.home-hero-note span { color: #16a34a; font-weight: 800; margin-right: 6px; }
+.home-hero-art { min-height: 250px; position: relative; }
+.home-art-circle { position: absolute; width: 260px; height: 260px; top: 0; right: 35px; border-radius: 50%; background: #d5e3ff; }
+.home-art-card { position: absolute; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.8); border-radius: 24px; background: rgba(255,255,255,.88); box-shadow: 0 18px 45px rgba(37,99,235,.12); }
+.home-art-card-one { top: 24px; right: 100px; width: 135px; height: 175px; font-size: 68px; transform: rotate(-8deg); }
+.home-art-card-two { top: 78px; right: 0; width: 105px; height: 105px; font-size: 45px; transform: rotate(9deg); }
+.home-art-card-three { bottom: 0; right: 100px; width: 90px; height: 90px; font-size: 42px; transform: rotate(8deg); }
+.home-art-label { position: absolute; right: 0; bottom: 8px; color: #2563eb; font-size: 13px; font-weight: 800; }
+
+.home-section { margin: 38px 0; }
+.home-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; }
+.home-section-heading h2 { margin: 0; font-size: 25px; letter-spacing: -.6px; }
+.home-section-heading p { margin: 7px 0 0; color: #64748b; font-size: 14px; }
+.home-see-all { color: #2563eb; text-decoration: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.home-category-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 14px; }
+.home-category-card { min-height: 120px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 1px solid #e8edf4; border-radius: 16px; background: white; color: #334155; text-decoration: none; font-size: 14px; font-weight: 700; transition: border .18s ease,transform .18s ease,box-shadow .18s ease; }
+.home-category-card:hover { border-color: #bfdbfe; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(37,99,235,.08); }
+.home-category-emoji { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: #f1f5f9; font-size: 25px; }
+.home-category-arrow { position: absolute; top: 12px; right: 13px; color: #94a3b8; }
+.home-category-skeleton { min-height: 120px; border-radius: 16px; background: #f1f5f9; }
+
+.home-product-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
+.home-product-card { overflow: hidden; border: 1px solid #e8edf4; border-radius: 16px; background: white; color: inherit; text-decoration: none; transition: transform .18s ease,box-shadow .18s ease; }
+.home-product-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15,23,42,.08); }
+.home-product-image { position: relative; aspect-ratio: 1/1; padding: 12px; background: #f8fafc; }
+.home-product-image img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.home-product-no-image { display: grid; place-items: center; height: 100%; color: #94a3b8; font-size: 13px; }
+.home-sold-out { position: absolute; left: 12px; top: 12px; padding: 5px 8px; border-radius: 6px; background: #111827; color: white; font-size: 11px; }
+.home-product-info { padding: 14px; }
+.home-product-brand { color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+.home-product-info h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 40px; margin: 7px 0 10px; font-size: 14px; line-height: 1.45; font-weight: 600; }
+.home-product-price { margin: 0; color: #2563eb; font-size: 17px; font-weight: 800; }
+.home-product-skeleton { aspect-ratio: .78; border-radius: 16px; background: linear-gradient(90deg,#f1f5f9,#e8edf4,#f1f5f9); background-size: 200% 100%; animation: home-shimmer 1.3s infinite; }
+@keyframes home-shimmer { to { background-position: -200% 0; } }
+.home-empty { padding: 30px; border: 1px dashed #cbd5e1; border-radius: 14px; color: #64748b; text-align: center; }
+.home-empty a { color: #2563eb; font-weight: 700; }
+.home-promo { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 44px 0; padding: 34px 40px; border-radius: 20px; background: #111827; color: white; }
+.home-promo .home-eyebrow { color: #93c5fd; }
+.home-promo h2 { margin: 0; font-size: 27px; }
+.home-promo p { margin: 9px 0 0; color: #cbd5e1; font-size: 14px; }
+.home-promo-button { background: white; color: #111827; white-space: nowrap; }
+.home-promo-button:hover { background: #e2e8f0; color: #111827; }
+.home-benefits { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; padding: 28px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+.home-benefits > div { padding: 8px 12px; }
+.home-benefit-icon { font-size: 24px; }
+.home-benefits h3 { margin: 10px 0 6px; font-size: 15px; }
+.home-benefits p { margin: 0; color: #64748b; font-size: 13px; line-height: 1.5; }
+.home-footer { padding: 30px 0 10px; color: #64748b; font-size: 13px; }
+.home-footer-brand { color: #111827; font-size: 20px; font-weight: 800; text-decoration: none; }
+.home-footer > div { display: flex; gap: 20px; margin-top: 14px; }
+.home-footer > div a { color: #64748b; text-decoration: none; }
+.home-footer > div a:hover { color: #2563eb; }
+
+@media(max-width:900px) {
+  .home-hero { padding: 32px; grid-template-columns: 1fr .7fr; }
+  .home-hero-art { transform: scale(.85); transform-origin: center right; }
+  .home-category-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .home-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .home-page { width: min(100% - 28px,1200px); padding-top: 16px; }
+  .home-hero { display: block; min-height: auto; padding: 28px 22px; border-radius: 18px; }
+  .home-hero h1 { font-size: 39px; }
+  .home-hero-copy > p { font-size: 14px; }
+  .home-hero-art { display: none; }
+  .home-section { margin: 30px 0; }
+  .home-section-heading h2 { font-size: 21px; }
+  .home-section-heading p { font-size: 12px; }
+  .home-category-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+  .home-category-card,.home-category-skeleton { min-height: 100px; }
+  .home-category-card { font-size: 12px; }
+  .home-category-emoji { width: 42px; height: 42px; }
+  .home-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .home-product-info { padding: 11px; }
+  .home-product-info h3 { font-size: 13px; }
+  .home-product-price { font-size: 15px; }
+  .home-promo { display: block; padding: 26px 22px; margin: 32px 0; }
+  .home-promo h2 { font-size: 23px; }
+  .home-promo-button { margin-top: 20px; }
+  .home-benefits { grid-template-columns: 1fr; gap: 8px; }
+  .home-benefits > div { display: grid; grid-template-columns: 36px 1fr; column-gap: 8px; }
+  .home-benefit-icon { grid-row: span 2; }
+  .home-benefits h3 { margin: 0 0 4px; }
+}

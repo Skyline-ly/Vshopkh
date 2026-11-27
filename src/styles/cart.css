@@ -234,7 +234,6 @@
   margin: 14px 0;
 }
 
-.btn-checkout,
 .btn-cart-primary {
   display: inline-block;
   width: 100%;
@@ -250,9 +249,18 @@
   text-decoration: none;
 }
 
-.btn-checkout:hover,
 .btn-cart-primary:hover {
   background: #1d4ed8;
+}
+
+.cart-disabled-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .btn-cart-secondary {
