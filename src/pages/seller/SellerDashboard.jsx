@@ -2,7 +2,7 @@ export default function SellerDashboard() {
   return (
     <div>
       <h1>Seller Overview</h1>
-      <p>Track your revenue, active listings, and orders.</p>
+      <p>Track your active listings and store information.</p>
     </div>
   );
 }

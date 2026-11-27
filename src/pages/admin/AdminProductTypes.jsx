@@ -512,32 +512,23 @@ export default function AdminProductTypes() {
 
     
       {totalPages > 1 && (
-        <div className="pt-pagination">
-
-          <button
-            disabled={page <= 1 || loading}
-            onClick={() =>
-              setPage((p) => p - 1)
-            }
-          >
-            Previous
-          </button>
-
-          <span>
-            Page {page} of {totalPages}
-          </span>
-
-          <button
-            disabled={
-              page >= totalPages || loading
-            }
-            onClick={() =>
-              setPage((p) => p + 1)
-            }
-          >
-            Next
-          </button>
-
+        <div className="admin-list-pagination pt-pagination">
+          <span>Showing page {page} of {totalPages} results</span>
+          <div>
+            <button
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              ‹ Prev
+            </button>
+            <span>{page}/{totalPages}</span>
+            <button
+              disabled={page >= totalPages || loading}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next ›
+            </button>
+          </div>
         </div>
       )}
 

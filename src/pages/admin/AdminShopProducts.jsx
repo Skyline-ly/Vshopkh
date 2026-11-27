@@ -211,6 +211,7 @@ export default function AdminShopProducts() {
                       <div className="admin-shop-product-actions">
                         <Link
                           to={`/admin/review/${p._id}`}
+                          state={{ returnTo: `/admin/shops/${sellerId}` }}
                           className="admin-shop-product-inspect"
                         >
                           <Eye size={14} aria-hidden="true" />
@@ -247,7 +248,7 @@ export default function AdminShopProducts() {
                 disabled={page <= 1}
                 onClick={() => setPage((current) => current - 1)}
               >
-                ‹
+                ‹ Prev
               </button>
               <span>
                 {page}/{pageCount}
@@ -258,7 +259,7 @@ export default function AdminShopProducts() {
                 disabled={page >= pageCount}
                 onClick={() => setPage((current) => current + 1)}
               >
-                ›
+                Next ›
               </button>
             </div>
           </footer>

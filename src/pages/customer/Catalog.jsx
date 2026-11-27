@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../../api/axios";
 import {
@@ -9,50 +9,44 @@ import {
 import "../../styles/product.css";
 
 const DEFAULT_SORT = "-createdAt";
+const EMPTY = { brand: "", sort: DEFAULT_SORT, minPrice: "", maxPrice: "", attrs: {} };
+
+const money = (n) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+
+const formatPrice = (item) => {
+  if (item.minPrice == null) return "Price unavailable";
+  if (item.minPrice === item.maxPrice) return money(item.minPrice);
+  return `From ${money(item.minPrice)}`;
+};
 
 export default function Catalog() {
   const [searchParams] = useSearchParams();
-
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
   const productType = searchParams.get("productType") || "";
 
-  const [brand, setBrand] = useState("");
-  const [sort, setSort] = useState(DEFAULT_SORT);
   const [page, setPage] = useState(1);
-  const [filterValues, setFilterValues] = useState({});
-  const [appliedFilters, setAppliedFilters] = useState({});
-  const [priceRange, setPriceRange] = useState({ minPrice: "", maxPrice: "" });
-  const [appliedPriceRange, setAppliedPriceRange] = useState({
-    minPrice: "",
-    maxPrice: "",
-  });
-
+  const [draft, setDraft] = useState(EMPTY);     // edited inside the modal
+  const [applied, setApplied] = useState(EMPTY); // sent to the API
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Open popup when category or product type is chosen from navbar
   useEffect(() => {
     setPage(1);
-    setBrand("");
-    setFilterValues({});
-    setAppliedFilters({});
-    setPriceRange({ minPrice: "", maxPrice: "" });
-    setAppliedPriceRange({ minPrice: "", maxPrice: "" });
-
-    if (category || productType) {
-      setFilterOpen(true);
-    } else {
-      setFilterOpen(false);
-    }
+    setDraft(EMPTY);
+    setApplied(EMPTY);
+    setFilterOpen(Boolean(category || productType));
   }, [search, category, productType]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [page]);
 
   const brandsQuery = useQuery({
     queryKey: ["public-brands", productType],
     queryFn: () =>
       api
-        .get("/brand/public", {
-          params: productType ? { productType } : {},
-        })
+        .get("/brand/public", { params: productType ? { productType } : {} })
         .then((r) => r.data.data || []),
   });
 
@@ -63,23 +57,23 @@ export default function Catalog() {
   });
 
   const selectedAttributes = Object.fromEntries(
-    Object.entries(appliedFilters).filter(([, value]) => value)
+    Object.entries(applied.attrs).filter(([, v]) => v)
   );
 
-  const params = { page, limit: 12, sort };
+  const params = { page, limit: 12, sort: applied.sort };
   if (search.trim()) params.search = search.trim();
   if (category) params.category = category;
   if (productType) params.productType = productType;
-  if (brand) params.brand = brand;
-  if (Object.keys(selectedAttributes).length) {
+  if (applied.brand) params.brand = applied.brand;
+  if (Object.keys(selectedAttributes).length)
     params.attributes = JSON.stringify(selectedAttributes);
-  }
-  if (appliedPriceRange.minPrice) params.minPrice = appliedPriceRange.minPrice;
-  if (appliedPriceRange.maxPrice) params.maxPrice = appliedPriceRange.maxPrice;
+  if (applied.minPrice) params.minPrice = applied.minPrice;
+  if (applied.maxPrice) params.maxPrice = applied.maxPrice;
 
   const productsQuery = useQuery({
     queryKey: ["catalog-products", params],
     queryFn: () => getPublicProducts(params),
+    placeholderData: keepPreviousData,
   });
 
   const brands = brandsQuery.data || [];
@@ -88,42 +82,32 @@ export default function Catalog() {
   const pagination = productsQuery.data?.pagination;
   const resultCount = pagination?.total ?? products.length;
 
+  const appliedCount =
+    Object.keys(selectedAttributes).length +
+    (applied.brand ? 1 : 0) +
+    (applied.minPrice || applied.maxPrice ? 1 : 0);
+
   const applyFilters = () => {
-    setAppliedFilters(
-      Object.fromEntries(
-        Object.entries(filterValues).filter(([, value]) => value)
-      )
-    );
-    setAppliedPriceRange(priceRange);
+    setApplied(draft);
     setPage(1);
     setFilterOpen(false);
   };
 
-  const clearExtraFilters = () => {
-    setBrand("");
-    setSort(DEFAULT_SORT);
+  const clearFilters = () => {
+    setDraft(EMPTY);
+    setApplied(EMPTY);
     setPage(1);
-    setFilterValues({});
-    setAppliedFilters({});
-    setPriceRange({ minPrice: "", maxPrice: "" });
-    setAppliedPriceRange({ minPrice: "", maxPrice: "" });
   };
 
-  const formatPrice = (item) => {
-    if (item.minPrice == null) return "—";
-    if (item.minPrice === item.maxPrice) return `$${item.minPrice}`;
-    return `$${item.minPrice} – $${item.maxPrice}`;
+  const openFilters = () => {
+    setDraft(applied);
+    setFilterOpen(true);
   };
-
-  const hasNavFilter = Boolean(category || productType);
 
   return (
     <div className="prod-page catalog-page">
       {filterOpen && (
-        <div
-          className="filter-modal-backdrop"
-          onClick={() => setFilterOpen(false)}
-        >
+        <div className="filter-modal-backdrop" onClick={() => setFilterOpen(false)}>
           <div
             className="filter-modal"
             onClick={(e) => e.stopPropagation()}
@@ -147,21 +131,22 @@ export default function Catalog() {
               <label>
                 <span>Brand</span>
                 <select
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
+                  value={draft.brand}
+                  onChange={(e) => setDraft((d) => ({ ...d, brand: e.target.value }))}
                 >
                   <option value="">All brands</option>
                   {brands.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
+                    <option key={b._id} value={b._id}>{b.name}</option>
                   ))}
                 </select>
               </label>
 
               <label>
                 <span>Sort</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <select
+                  value={draft.sort}
+                  onChange={(e) => setDraft((d) => ({ ...d, sort: e.target.value }))}
+                >
                   <option value="-createdAt">Newest</option>
                   <option value="createdAt">Oldest</option>
                   <option value="name">Name (A–Z)</option>
@@ -176,11 +161,9 @@ export default function Catalog() {
                 <input
                   type="number"
                   min="0"
-                  value={priceRange.minPrice}
-                  onChange={(e) =>
-                    setPriceRange((p) => ({ ...p, minPrice: e.target.value }))
-                  }
                   placeholder="0"
+                  value={draft.minPrice}
+                  onChange={(e) => setDraft((d) => ({ ...d, minPrice: e.target.value }))}
                 />
               </label>
 
@@ -189,11 +172,9 @@ export default function Catalog() {
                 <input
                   type="number"
                   min="0"
-                  value={priceRange.maxPrice}
-                  onChange={(e) =>
-                    setPriceRange((p) => ({ ...p, maxPrice: e.target.value }))
-                  }
                   placeholder="Any"
+                  value={draft.maxPrice}
+                  onChange={(e) => setDraft((d) => ({ ...d, maxPrice: e.target.value }))}
                 />
               </label>
 
@@ -203,19 +184,17 @@ export default function Catalog() {
                     <label key={attribute._id}>
                       <span>{attribute.name}</span>
                       <select
-                        value={filterValues[attribute._id] || ""}
+                        value={draft.attrs[attribute._id] || ""}
                         onChange={(e) =>
-                          setFilterValues((c) => ({
-                            ...c,
-                            [attribute._id]: e.target.value,
+                          setDraft((d) => ({
+                            ...d,
+                            attrs: { ...d.attrs, [attribute._id]: e.target.value },
                           }))
                         }
                       >
                         <option value="">All</option>
                         {values.map((val) => (
-                          <option key={val} value={val}>
-                            {val}
-                          </option>
+                          <option key={val} value={val}>{val}</option>
                         ))}
                       </select>
                     </label>
@@ -225,18 +204,10 @@ export default function Catalog() {
             </div>
 
             <div className="filter-modal-footer">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={clearExtraFilters}
-              >
+              <button type="button" className="btn btn-ghost" onClick={() => { clearFilters(); setFilterOpen(false); }}>
                 Clear
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={applyFilters}
-              >
+              <button type="button" className="btn btn-primary" onClick={applyFilters}>
                 Apply filters
               </button>
             </div>
@@ -250,6 +221,9 @@ export default function Catalog() {
             ? "Looking for products…"
             : `${resultCount} product${resultCount === 1 ? "" : "s"}`}
         </p>
+        <button type="button" className="btn" onClick={openFilters}>
+          Filters{appliedCount > 0 && ` (${appliedCount})`}
+        </button>
       </div>
 
       {productsQuery.isLoading ? (
@@ -262,31 +236,28 @@ export default function Catalog() {
         <div className="prod-empty catalog-empty">
           <h3>Nothing here yet</h3>
           <p className="prod-meta">Try another category or clear filters.</p>
+          {appliedCount > 0 && (
+            <button type="button" className="btn btn-primary" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="catalog-grid">
+        <div className={`catalog-grid ${productsQuery.isPlaceholderData ? "is-fetching" : ""}`}>
           {products.map((item) => (
-            <Link
-              key={item._id}
-              to={`/products/${item._id}`}
-              className="catalog-card"
-            >
+            <Link key={item._id} to={`/products/${item._id}`} className="catalog-card">
               <div className="catalog-card-media">
                 {item.image?.url ? (
                   <img src={item.image.url} alt={item.name} loading="lazy" />
                 ) : (
                   <div className="catalog-card-placeholder">No image</div>
                 )}
-                {item.isSoldOut && (
-                  <span className="catalog-sold-out">Sold out</span>
-                )}
+                {item.isSoldOut && <span className="catalog-sold-out">Sold out</span>}
               </div>
               <div className="catalog-card-body">
-                {(item.brandName || item.brand?.name) && (
-                  <span className="catalog-brand">
-                    {item.brandName || item.brand?.name}
-                  </span>
-                )}
+                <span className="catalog-brand">
+                  {item.brandName || item.brand?.name || "\u00A0"}
+                </span>
                 <h3>{item.name}</h3>
                 <p className="catalog-price">{formatPrice(item)}</p>
               </div>
@@ -297,17 +268,10 @@ export default function Catalog() {
 
       {pagination && pagination.totalPages > 1 && (
         <div className="catalog-pagination">
-          <button
-            type="button"
-            className="btn"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
+          <button type="button" className="btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             ← Previous
           </button>
-          <span>
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
+          <span>Page {pagination.page} of {pagination.totalPages}</span>
           <button
             type="button"
             className="btn"

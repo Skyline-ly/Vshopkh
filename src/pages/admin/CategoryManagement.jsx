@@ -311,23 +311,42 @@ export default function AdminCategories() {
       </div>
 
       {pages > 1 && (
-        <div className="cat-pagination">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span>
-            Page {page} of {pages}
-          </span>
-          <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
+        <div className="admin-list-pagination cat-pagination">
+          <span>Showing page {page} of {pages} results</span>
+          <div>
+            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              ‹ Prev
+            </button>
+            <span>{page}/{pages}</span>
+            <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+              Next ›
+            </button>
+          </div>
         </div>
       )}
 
       {isModalOpen && (
         <div className="modal-backdrop">
-          <div className="modal-card">
-            <h2>{editingCategory ? "Edit Category" : "Create Category"}</h2>
+          <div
+            className="modal-card cat-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cat-modal-title"
+          >
+            <div className="cat-modal-header">
+              <h2 id="cat-modal-title">
+                {editingCategory ? "Edit Category" : "Create Category"}
+              </h2>
+              <button
+                type="button"
+                className="cat-modal-close"
+                onClick={() => setIsModalOpen(false)}
+                disabled={submitting}
+                aria-label="Close category form"
+              >
+                ×
+              </button>
+            </div>
 
             <form onSubmit={handleSave}>
               <div className="modal-group">

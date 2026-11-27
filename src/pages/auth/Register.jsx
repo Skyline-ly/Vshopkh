@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/auth";
@@ -19,8 +20,20 @@ export default function Register() {
     setLoading(true);
 
     try {
-      await register(username, email, password);
-      navigate("/login");
+      const response = await register(username, email, password);
+      const challengeToken = response.data?.challengeToken;
+      if (challengeToken) {
+        sessionStorage.setItem(
+          "emailVerificationChallenge",
+          challengeToken
+        );
+        navigate(
+          `/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`,
+          { replace: true }
+        );
+      } else {
+        navigate("/login?registered=1", { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     } finally {

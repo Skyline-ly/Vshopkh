@@ -62,8 +62,7 @@ export default function SellerDeliverySettings() {
     <div style={{ padding: 24, maxWidth: 680, color: "#0f172a" }}>
       <h1 style={{ margin: "0 0 6px" }}>Shop Delivery Settings</h1>
       <p style={{ color: "#64748b", marginBottom: 20 }}>
-        Select which platform delivery companies your shop supports. Customers
-        will choose from your enabled couriers at checkout.
+        Select which platform delivery companies your shop supports.
       </p>
 
       {errMsg && (

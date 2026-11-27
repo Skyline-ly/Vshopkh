@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getMyCart,
@@ -11,7 +11,6 @@ import "../../styles/cart.css";
 
 export default function CartPage() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const [errMsg, setErrMsg] = useState("");
 
   const { data, isLoading } = useQuery({
@@ -98,7 +97,6 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="cart-layout">
-       
           <div className="cart-items-col">
             {items.map((item) => {
               const variantLabel = (item.combination || [])
@@ -138,7 +136,6 @@ export default function CartPage() {
                     </p>
                   </div>
 
-                 
                   <div className="cart-qty-box">
                     <button
                       type="button"
@@ -189,34 +186,31 @@ export default function CartPage() {
             })}
           </div>
 
-       
           <div className="cart-summary-card">
-            <h3>Order Summary</h3>
+            <h3>Cart Summary</h3>
 
             <div className="summary-row">
               <span>Items ({cartData.totalItems})</span>
               <span>${Number(cartData.totalPrice || 0).toFixed(2)}</span>
             </div>
 
-            <div className="summary-row">
-              <span>Shipping</span>
-              <span>Calculated at checkout</span>
-            </div>
-
-            <div className="summary-divider" />
-
             <div className="summary-row total">
-              <span>Total</span>
+              <span>Items subtotal</span>
               <span>${Number(cartData.totalPrice || 0).toFixed(2)}</span>
             </div>
 
-            <button
-              type="button"
-              className="btn-checkout"
-              onClick={() => navigate("/checkout")}
+            <Link
+              to="/checkout"
+              className="btn-cart-primary"
+              style={{
+                display: "block",
+                textAlign: "center",
+                marginTop: 14,
+                textDecoration: "none",
+              }}
             >
-              Proceed to Checkout
-            </button>
+              Proceed to Checkout (KHQR) →
+            </Link>
           </div>
         </div>
       )}

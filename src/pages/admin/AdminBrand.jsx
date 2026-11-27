@@ -16,6 +16,8 @@ export default function AdminBrands() {
   const [specFields, setSpecFields] = useState([]);
   const [errMsg, setErrMsg] = useState("");
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [productTypeFilter, setProductTypeFilter] = useState("");
 
   // Fetch brands
   const { data: brandsRes, isLoading } = useQuery({
@@ -122,8 +124,27 @@ export default function AdminBrands() {
   };
 
   // Pagination
-  const brands = brandsRes?.data || [];
   const productTypes = typesRes?.data || [];
+  const allBrands = brandsRes?.data || [];
+  const normalizedSearch = search.trim().toLowerCase();
+  const brands = allBrands.filter((brand) => {
+    const matchesSearch =
+      !normalizedSearch ||
+      brand.name?.toLowerCase().includes(normalizedSearch) ||
+      brand.specFields?.some((field) =>
+        field.toLowerCase().includes(normalizedSearch)
+      );
+
+    const brandProductType =
+      brand.productType?._id || brand.productType || "";
+    const matchesProductType =
+      !productTypeFilter ||
+      (productTypeFilter === "all"
+        ? !brandProductType
+        : brandProductType === productTypeFilter);
+
+    return matchesSearch && matchesProductType;
+  });
 
   const pageCount = Math.max(
     1,
@@ -165,6 +186,35 @@ export default function AdminBrands() {
         >
           + New Brand
         </button>
+      </div>
+
+      <div className="admin-brands-toolbar">
+        <input
+          type="search"
+          className="admin-brand-search"
+          placeholder="Search brand or specification..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <select
+          className="admin-brand-filter"
+          value={productTypeFilter}
+          onChange={(e) => {
+            setProductTypeFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">All Product Types</option>
+          <option value="all">No Product Type</option>
+          {productTypes.map((pt) => (
+            <option key={pt._id} value={pt._id}>
+              {pt.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       {isModalOpen && (
@@ -376,7 +426,9 @@ export default function AdminBrands() {
                     colSpan={4}
                     className="admin-brand-empty"
                   >
-                    No brands have been added yet.
+                    {allBrands.length === 0
+                      ? "No brands have been added yet."
+                      : "No brands match your search or filter."}
                   </td>
                 </tr>
               )}

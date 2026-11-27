@@ -13,7 +13,7 @@ export default function AdminAttributes() {
   const [showTrash, setShowTrash] = useState(false);
   const [page, setPage] = useState(1);
 
-  // Modal state
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAttr, setEditingAttr] = useState(null);
   const [name, setName] = useState("");
@@ -114,7 +114,7 @@ export default function AdminAttributes() {
   const handleSoftDelete = async (attr) => {
     if (!window.confirm(`Move "${attr.name}" to trash?`)) return;
     try {
-      await api.delete(`/attribute/${attr._id}`);
+      await api.delete(`/attribute/delete/${attr._id}`);
       fetchAttributes();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to delete attribute");
@@ -143,7 +143,7 @@ export default function AdminAttributes() {
         <div className="attr-actions">
           <button
             type="button"
-            className="btn-trash-toggle"
+            className="attr-trash-toggle"
             onClick={() => {
               setShowTrash((v) => !v);
               setPage(1);
@@ -180,14 +180,14 @@ export default function AdminAttributes() {
       {error && <div className="attr-error">{error}</div>}
 
       {loading ? (
-        <p>Loading attributes...</p>
+        <p className="attr-loading">Loading attributes...</p>
       ) : attributes.length === 0 ? (
         <div className="attr-empty">
           No {showTrash ? "trashed" : "active"} attributes found.
         </div>
       ) : (
-        <div className="attr-table-wrap">
-          <table className="attr-table">
+        <div className="attr-table-wrap admin-attributes-list">
+          <table className="attr-table admin-attributes-table">
             <thead>
               <tr>
                 <th>Name</th>
@@ -249,34 +249,52 @@ export default function AdminAttributes() {
         </div>
       )}
       {!loading && attributes.length > 0 && (
-        <div className="attr-pagination">
+        <div className="admin-list-pagination attr-pagination">
           <span>
             Showing {firstResult}–{lastResult} of {attributes.length} results
           </span>
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            Previous
-          </button>
-          <span>
-            Page {currentPage} of {pageCount}
-          </span>
-          <button
-            type="button"
-            disabled={currentPage >= pageCount}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            Next
-          </button>
+          <div>
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              ‹ Prev
+            </button>
+            <span>{currentPage}/{pageCount}</span>
+            <button
+              type="button"
+              disabled={currentPage >= pageCount}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Next ›
+            </button>
+          </div>
         </div>
       )}
 
       {isModalOpen && (
         <div className="modal-backdrop">
-          <div className="modal-card">
-            <h2>{editingAttr ? "Edit Attribute" : "Create Attribute"}</h2>
+          <div
+            className="modal-card attr-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attr-modal-title"
+          >
+            <div className="attr-modal-header">
+              <h2 id="attr-modal-title">
+                {editingAttr ? "Edit Attribute" : "Create Attribute"}
+              </h2>
+              <button
+                type="button"
+                className="attr-modal-close"
+                onClick={() => setIsModalOpen(false)}
+                disabled={submitting}
+                aria-label="Close attribute form"
+              >
+                ×
+              </button>
+            </div>
 
             <form onSubmit={handleSave}>
               <div className="modal-group">

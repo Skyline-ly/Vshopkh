@@ -1,20 +1,36 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import { getPending } from "../../api/product";
 
+const PAGE_SIZE = 15;
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+}
+
 export default function PendingProducts() {
+  const [search, setSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
-  const pageSize = 15;
+
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["pending-products", startDate, endDate, page],
+    queryKey: ["pending-products", search, startDate, endDate, page],
     queryFn: () =>
       getPending({
         page,
-        limit: pageSize,
+        limit: PAGE_SIZE,
+        ...(search.trim() ? { search: search.trim() } : {}),
         ...(startDate ? { startDate } : {}),
         ...(endDate ? { endDate } : {}),
       }),
@@ -22,66 +38,119 @@ export default function PendingProducts() {
 
   const products = data?.data || [];
   const total = data?.pagination?.total ?? products.length;
-  const totalPages = data?.pagination?.totalPages ?? 1;
-  const firstResult = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const lastResult = Math.min(page * pageSize, total);
-  const firstVisiblePage = Math.min(
-    Math.max(1, page - 2),
-    Math.max(1, totalPages - 4)
-  );
-  const pageNumbers = Array.from(
-    { length: Math.min(totalPages, 5) },
-    (_, index) => firstVisiblePage + index
-  );
+  const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1);
+  const firstResult = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastResult = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="prod-page">
-      <h1>Pending products</h1>
-      <DateRangeFilter
-        startDate={startDate}
-        endDate={endDate}
-        onStartDateChange={(value) => {
-          setStartDate(value);
-          setPage(1);
-        }}
-        onEndDateChange={(value) => {
-          setEndDate(value);
-          setPage(1);
-        }}
-      />
-      {isLoading && <p>Loading products…</p>}
-      {isError && (
-        <p className="alert-error" role="alert">
-          {error?.response?.data?.message || "Pending products could not be loaded."}
-        </p>
-      )}
-      {!isLoading && !isError && products.length === 0 && (
-        <p className="prod-meta">No products are waiting for review.</p>
-      )}
-      <div className="prod-list">
-        {products.map((product) => (
-          <div key={product._id} className="prod-card prod-card-row">
-            <div>
-              <h3>{product.name}</h3>
-              <p className="prod-meta">
-                {product.pendingRevision?.status === "pending"
-                  ? "Content revision"
-                  : "New product"}{" "}
-                · {product.seller?.username || product.seller?.email}
-              </p>
-            </div>
-            <Link className="btn btn-primary" to={`/admin/review/${product._id}`}>
-              Review
-            </Link>
-          </div>
-        ))}
+    <div className="admin-approvals pending-products-page">
+      <div className="aa-header">
+        <div>
+          <h1>Pending Products</h1>
+          <p>Review new product submissions and pending revisions.</p>
+        </div>
       </div>
+
+      <div className="aa-filters">
+        <label className="aa-search-wrap">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            className="aa-search"
+            placeholder="Search pending products..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Search pending products"
+          />
+        </label>
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
+      </div>
+
+      {isError && (
+        <div className="aa-alert-error" role="alert">
+          {error?.response?.data?.message ||
+            "Pending products could not be loaded."}
+        </div>
+      )}
+
+      <div className="aa-table-panel">
+        <div className="aa-table-wrap">
+          {isLoading ? (
+            <p className="aa-empty">Loading pending products...</p>
+          ) : isError ? null : products.length === 0 ? (
+            <p className="aa-empty">No products are waiting for review.</p>
+          ) : (
+            <table className="aa-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Seller</th>
+                  <th>Product Type</th>
+                  <th>Submission</th>
+                  <th>Submitted</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((product) => {
+                  const isRevision =
+                    product.pendingRevision?.status === "pending";
+
+                  return (
+                    <tr key={product._id}>
+                      <td>
+                        <div className="aa-user-name">{product.name}</div>
+                      </td>
+                      <td>
+                        {product.seller?.username ||
+                          product.seller?.email ||
+                          "—"}
+                      </td>
+                      <td>{product.productType?.name || "—"}</td>
+                      <td>
+                        <span className="admin-dashboard-status">
+                          {isRevision ? "Revision" : "New product"}
+                        </span>
+                      </td>
+                      <td>{formatDate(product.createdAt)}</td>
+                      <td>
+                        <Link
+                          className="aa-view-link"
+                          to={`/admin/review/${product._id}`}
+                          state={{ returnTo: "/admin/products" }}
+                        >
+                          Review
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+
       {!isLoading && !isError && total > 0 && (
-        <footer className="ord-pagination">
+        <footer className="admin-list-pagination">
           <span>
             Showing {firstResult}–{lastResult} of {total} results
           </span>
-          <nav aria-label="Pending product pages">
+          <div>
             <button
               type="button"
               disabled={page <= 1}
@@ -89,16 +158,9 @@ export default function PendingProducts() {
             >
               ‹ Prev
             </button>
-            {pageNumbers.map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                aria-current={pageNumber === page ? "page" : undefined}
-                onClick={() => setPage(pageNumber)}
-              >
-                {pageNumber}
-              </button>
-            ))}
+            <span>
+              {page}/{totalPages}
+            </span>
             <button
               type="button"
               disabled={page >= totalPages}
@@ -106,7 +168,7 @@ export default function PendingProducts() {
             >
               Next ›
             </button>
-          </nav>
+          </div>
         </footer>
       )}
     </div>

@@ -64,7 +64,7 @@ export default function AdminDeliveries() {
     <div className="admin-delivery-page">
       <h1>Delivery Companies</h1>
       <p className="delivery-subtitle">
-        Manage couriers and shipping fees shown to customers at checkout
+        Manage courier options available on the platform
       </p>
 
       {errMsg && <p className="delivery-error">{errMsg}</p>}

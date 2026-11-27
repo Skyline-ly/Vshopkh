@@ -9,9 +9,6 @@ export default function BecomeSeller() {
   const [businessName, setBusinessName] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
-  const [bankName, setBankName] = useState("ABA Bank");
-  const [bankAccountName, setBankAccountName] = useState("");
-  const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [reportFile, setReportFile] = useState(null);
   const [errMsg, setErrMsg] = useState("");
 
@@ -35,9 +32,6 @@ export default function BecomeSeller() {
       fd.append("businessName", businessName.trim());
       fd.append("businessAddress", businessAddress.trim());
       fd.append("businessPhone", businessPhone.trim());
-      fd.append("bankName", bankName.trim());
-      fd.append("bankAccountName", bankAccountName.trim());
-      fd.append("bankAccountNumber", bankAccountNumber.trim());
       fd.append("report", reportFile);
 
       return api
@@ -87,7 +81,7 @@ export default function BecomeSeller() {
     <div style={{ maxWidth: 680, margin: "24px auto", padding: 20, color: "#0f172a" }}>
       <h1 style={{ marginBottom: 4 }}>Become a Seller</h1>
       <p style={{ color: "#64748b", marginBottom: 18 }}>
-        Open your store on our marketplace. Complete your shop details, bank payout account, and registration form below.
+        Open your store on our marketplace. Complete your shop details and registration form below.
       </p>
 
       {/* Step 1: Admin Registration Form Template (if uploaded) */}
@@ -188,38 +182,6 @@ export default function BecomeSeller() {
           value={businessPhone}
           onChange={(e) => setBusinessPhone(e.target.value)}
           placeholder="e.g., 012 345 678"
-          required
-        />
-
-        <h3>Bank Payout Details (For Order Settlements)</h3>
-
-        <label>Bank Name *</label>
-        <select
-          style={inputStyle}
-          value={bankName}
-          onChange={(e) => setBankName(e.target.value)}
-        >
-          <option value="ABA Bank">ABA Bank</option>
-          <option value="ACLEDA Bank">ACLEDA Bank</option>
-          <option value="Wing Bank">Wing Bank</option>
-          <option value="Canadia Bank">Canadia Bank</option>
-        </select>
-
-        <label>Bank Account Holder Name *</label>
-        <input
-          style={inputStyle}
-          value={bankAccountName}
-          onChange={(e) => setBankAccountName(e.target.value)}
-          placeholder="e.g., SOKHA CHAN"
-          required
-        />
-
-        <label>Bank Account Number *</label>
-        <input
-          style={inputStyle}
-          value={bankAccountNumber}
-          onChange={(e) => setBankAccountNumber(e.target.value)}
-          placeholder="e.g., 001 234 567"
           required
         />
 

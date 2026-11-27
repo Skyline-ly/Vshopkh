@@ -1,6 +1,7 @@
+
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/auth";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { getRoleHomePath, useAuth } from "../../context/auth";
 import "../../styles/auth.css";
 
 export default function Login() {
@@ -11,6 +12,7 @@ export default function Login() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,12 +21,28 @@ export default function Login() {
 
     try {
       const loggedInUser = await login(email, password);
-
-      if (loggedInUser.role === "admin") navigate("/admin/dashboard");
-      else if (loggedInUser.role === "seller") navigate("/seller/dashboard");
-      else navigate("/shop");
+      navigate(getRoleHomePath(loggedInUser.role), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid email or password");
+      const data = err.response?.data;
+      if (
+        data?.code === "EMAIL_OTP_REQUIRED" ||
+        data?.code === "EMAIL_NOT_VERIFIED"
+      ) {
+        if (!data.challengeToken) {
+          setError("Could not start email verification. Please try signing in again.");
+          return;
+        }
+        sessionStorage.setItem(
+          "emailVerificationChallenge",
+          data.challengeToken
+        );
+        navigate(
+          `/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`,
+          { replace: true }
+        );
+        return;
+      }
+      setError(data?.message || "Invalid email or password");
     } finally {
       setLoading(false);
     }
@@ -35,6 +53,15 @@ export default function Login() {
       <div className="auth-card">
         <h2>Welcome Back</h2>
         <p className="auth-subtitle">Sign in to continue</p>
+
+        {(searchParams.get("registered") === "1" ||
+          searchParams.get("verified") === "1") && (
+          <div className="info-box" role="status">
+            {searchParams.get("registered") === "1"
+              ? "Account created. Sign in to verify your email and continue."
+              : "Email verified. Sign in to continue."}
+          </div>
+        )}
 
         {error && <div className="error-box">{error}</div>}
 
@@ -59,6 +86,12 @@ export default function Login() {
               placeholder="••••••••"
               required
             />
+          </div>
+
+          <div style={{ textAlign: "right", marginBottom: 12 }}>
+            <Link to="/forgot-password" style={{ fontSize: 13 }}>
+              Forgot password?
+            </Link>
           </div>
 
           <button type="submit" className="btn-primary" disabled={loading}>

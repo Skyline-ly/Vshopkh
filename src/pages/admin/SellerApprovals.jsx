@@ -364,7 +364,7 @@ export default function SellerApprovals() {
             <thead>
               <tr>
                 <th>User</th>
-                <th>Business &amp; Bank Info</th>
+                <th>Business Info</th>
                 <th>Report Doc</th>
                 <th>Status</th>
                 <th>Admin Note</th>
@@ -401,21 +401,6 @@ export default function SellerApprovals() {
                           <div style={{ color: "#94a3b8" }}>
                             {latestApp.businessAddress}
                           </div>
-                          {(latestApp.bankName ||
-                            latestApp.bankAccountName ||
-                            latestApp.bankAccountNumber) && (
-                            <div style={{ marginTop: 6, color: "#cbd5e1" }}>
-                              {latestApp.bankName && (
-                                <div>Bank: {latestApp.bankName}</div>
-                              )}
-                              {latestApp.bankAccountName && (
-                                <div>Name: {latestApp.bankAccountName}</div>
-                              )}
-                              {latestApp.bankAccountNumber && (
-                                <div>Acc: {latestApp.bankAccountNumber}</div>
-                              )}
-                            </div>
-                          )}
                         </div>
                       ) : (
                         <span style={{ color: "#64748b" }}>—</span>

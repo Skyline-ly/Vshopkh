@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getForReview,
@@ -19,7 +19,9 @@ function StatusBadge({ product }) {
 export default function ProductReview() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
+  const returnTo = location.state?.returnTo || "/admin/shops";
 
   const [reason, setReason] = useState("");
   const [errMsg, setErrMsg] = useState("");
@@ -40,7 +42,8 @@ export default function ProductReview() {
       isRevision ? approveRevision(id) : approveProduct(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pending-products"] });
-      navigate("/admin/products");
+      qc.invalidateQueries({ queryKey: ["admin-shop-products"] });
+      navigate(returnTo);
     },
     onError: (e) =>
       setErrMsg(e.response?.data?.message || "Failed to approve product"),
@@ -53,7 +56,8 @@ export default function ProductReview() {
         : rejectProduct(id, reason.trim()),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pending-products"] });
-      navigate("/admin/products");
+      qc.invalidateQueries({ queryKey: ["admin-shop-products"] });
+      navigate(returnTo);
     },
     onError: (e) =>
       setErrMsg(e.response?.data?.message || "Failed to reject product"),
@@ -189,8 +193,8 @@ export default function ProductReview() {
           </div>
         </div>
 
-        <Link className="btn-pr-back" to="/admin/products">
-          ← Back to List
+        <Link className="btn-pr-back" to={returnTo}>
+          ← Back
         </Link>
       </div>
 
