@@ -11,15 +11,14 @@ import AdminLayout from "./layouts/AdminLayout";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 
+import Home from "./pages/customer/Home";
 import Catalog from "./pages/customer/Catalog";
 import ProductDetail from "./pages/customer/ProductDetail";
 import CartPage from "./pages/customer/CartPage";
 import CheckoutPage from "./pages/customer/CheckoutPage";
-import CustomerOrders from "./pages/customer/CustomerOrders";
 import BecomeSeller from "./pages/customer/BecomeSeller";
 
 import SellerDashboard from "./pages/seller/SellerDashboard";
-import SellerOrders from "./pages/seller/SellerOrders";
 import StockPrice from "./pages/seller/StockPrice";
 import ProductWizard from "./pages/seller/ProductWizard";
 import ProductCreate from "./pages/seller/ProductCreate";
@@ -36,18 +35,21 @@ import PendingProducts from "./pages/admin/PendingProducts";
 import AdminUserShops from "./pages/admin/AdminUserShop";
 import AdminShopProducts from "./pages/admin/AdminShopProducts";
 import AdminDeliveries from "./pages/admin/AdminDelivery.jsx";
+import AdminBrands from "./pages/admin/AdminBrand.jsx";
 
-
+import ForgotPassword from "./context/ForgotPassword.jsx";
+import VerifyEmail from "./context/VerifyEmail.jsx";
+import ChatPage from "./components/ChatPage.jsx";
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public Auth Routes */}
-          <Route path="/" element={<Navigate to="/shop" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route
             path="/dashboard"
             element={
@@ -59,6 +61,7 @@ export default function App() {
 
           {/* 1. CUSTOMER ROUTES */}
           <Route element={<CustomerLayout />}>
+            <Route path="/" element={<Home />} />
             <Route path="/shop" element={<Catalog />} />
             <Route path="/products/:id" element={<ProductDetail />} />
 
@@ -81,19 +84,19 @@ export default function App() {
             />
 
             <Route
-              path="/checkout"
+              path="/chat"
               element={
                 <ProtectedRoute allowedRoles={["customer"]}>
-                  <CheckoutPage />
+                  <ChatPage />
                 </ProtectedRoute>
               }
             />
 
             <Route
-              path="/orders"
+              path="/checkout"
               element={
                 <ProtectedRoute allowedRoles={["customer"]}>
-                  <CustomerOrders />
+                  <CheckoutPage />
                 </ProtectedRoute>
               }
             />
@@ -121,7 +124,7 @@ export default function App() {
             <Route path="/seller/products/new" element={<ProductCreate />} />
             <Route path="/seller/products/:id" element={<ProductWizard />} />
             <Route path="/seller/products/:id/stock" element={<StockPrice />} />
-            <Route path="/seller/orders" element={<SellerOrders />} />
+            <Route path="/seller/chat" element={<ChatPage />} />
             <Route path="/seller/deliveries" element={<SellerDeliverySettings />} />
             <Route path="/seller/profile" element={<ProfilePage />} />
           </Route>
@@ -144,13 +147,12 @@ export default function App() {
             <Route path="/admin/shops" element={<AdminUserShops />} />
             <Route path="/admin/shops/:sellerId" element={<AdminShopProducts />} />
             <Route path="/admin/delivery" element={<AdminDeliveries />} />
-         
-            
+            <Route path="/admin/brand" element={<AdminBrands />} />
             <Route path="/admin/profile" element={<ProfilePage />} />
           </Route>
 
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/shop" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

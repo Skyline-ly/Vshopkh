@@ -442,8 +442,8 @@ export default function ProfilePage() {
 
             {addresses.length === 0 ? (
               <p>
-                No saved addresses yet. Add one so you can select it during
-                checkout.
+                No saved addresses yet. Add one to keep your delivery details
+                saved with your profile.
               </p>
             ) : (
               <div className="addr-list">
