@@ -7,18 +7,29 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Moon, Search, Sun, UserRound } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { getMyCart } from "../api/cart";
 import { getPublicProductTypes } from "../api/product";
+import NavDropdown from "../components/NavDropdown";
 import api from "../api/axios";
 import "../styles/layouts.css";
+import "../styles/customerTheme.css";
 
 export default function CustomerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("customer-theme") || "light"
+  );
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    localStorage.setItem("customer-theme", theme);
+  }, [theme]);
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [category, setCategory] = useState(searchParams.get("category") || "");
@@ -79,6 +90,7 @@ export default function CustomerLayout() {
   }, []);
 
   const goShop = (next) => {
+    setMobileMenuOpen(false);
     const params = new URLSearchParams();
     if (next.search?.trim()) params.set("search", next.search.trim());
     if (next.category) params.set("category", next.category);
@@ -109,174 +121,235 @@ export default function CustomerLayout() {
 
   const handleLogout = async () => {
     setMenuOpen(false);
+    setMobileMenuOpen(false);
     await logout();
     navigate("/login");
   };
 
   return (
-    <div className="customer-theme">
+    <div
+      className={`customer-theme ${
+        theme === "dark" ? "customer-theme--dark" : ""
+      }`}
+    >
       <header className="customer-navbar">
         <Link to="/" className="customer-logo">
-          MyStore
+          <span>Our Store</span>
         </Link>
 
-        {/* Browse controls */}
-        <div className="nav-browse">
-          <select
-            className="nav-select"
-            value={category}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            aria-label="Category"
-          >
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        <button
+          type="button"
+          className={`customer-menu-toggle ${
+            mobileMenuOpen ? "is-open" : ""
+          }`}
+          aria-label={
+            mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
+          aria-expanded={mobileMenuOpen}
+          aria-controls="customer-navigation"
+          onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
+        >
+          <span className="customer-menu-icon" aria-hidden="true" />
+        </button>
 
-          <select
-            className="nav-select"
-            value={productType}
-            onChange={(e) => onProductTypeChange(e.target.value)}
-            aria-label="Product type"
-          >
-            <option value="">All types</option>
-            {visibleTypes.map((t) => (
-              <option key={t._id} value={t._id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-
-          <form className="nav-search" onSubmit={onSearchSubmit}>
-            <input
-              type="search"
-              placeholder="Search products…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search products"
-            />
-            <button type="submit" className="nav-search-btn">
-              Search
-            </button>
-          </form>
-        </div>
-
-        <nav className="customer-links" aria-label="Main">
-          <NavLink
-            to="/shop"
-            className={({ isActive }) =>
-              isActive ? "cust-link active" : "cust-link"
+        <div
+          id="customer-navigation"
+          className={`customer-nav-content ${
+            mobileMenuOpen ? "is-open" : ""
+          }`}
+          onClick={(event) => {
+            if (event.target.closest("a")) {
+              setMobileMenuOpen(false);
             }
-          >
-            Shop
-          </NavLink>
+          }}
+        >
+          <div className="nav-browse">
+            <NavLink
+              to="/shop"
+              className={({ isActive }) =>
+                isActive ? "cust-link active" : "cust-link"
+              }
+            >
+              Shop
+            </NavLink>
 
-          {user?.role === "customer" && (
-            <>
-              <NavLink
-                to="/cart"
-                className={({ isActive }) =>
-                  isActive ? "cust-link active" : "cust-link"
-                }
-              >
-                Cart
-                {cartCount > 0 && (
-                  <span className="cart-badge">{cartCount}</span>
-                )}
-              </NavLink>
-              <NavLink
-                to="/chat"
-                className={({ isActive }) =>
-                  isActive ? "cust-link active" : "cust-link"
-                }
-              >
-                Messages
-              </NavLink>
-              {user.sellerStatus === "none" && (
-                <Link to="/become-seller" className="become-seller-pill">
-                  Become a Seller
-                </Link>
-              )}
-              {user.sellerStatus === "pending" && (
-                <Link to="/become-seller" className="status-pill-pending">
-                  Seller pending
-                </Link>
-              )}
-            </>
-          )}
+            <NavDropdown
+              label="Category"
+              value={category}
+              onChange={onCategoryChange}
+              options={[
+                { value: "", label: "Category" },
+                ...categories.map((categoryOption) => ({
+                  value: categoryOption._id,
+                  label: categoryOption.name,
+                })),
+              ]}
+            />
 
-          {user?.role === "seller" && (
-            <Link to="/seller/dashboard" className="cust-link">
-              Seller Studio
-            </Link>
-          )}
-          {user?.role === "admin" && (
-            <Link to="/admin/dashboard" className="cust-link">
-              Admin
-            </Link>
-          )}
+            <NavDropdown
+              label="Product type"
+              variant="pill"
+              value={productType}
+              onChange={onProductTypeChange}
+              options={[
+                { value: "", label: "Product Type" },
+                ...visibleTypes.map((typeOption) => ({
+                  value: typeOption._id,
+                  label: typeOption.name,
+                })),
+              ]}
+            />
 
-          <div className="profile-menu-wrap" ref={dropdownRef}>
+            <form className="nav-search" onSubmit={onSearchSubmit}>
+              <Search
+                className="nav-search-icon"
+                size={17}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                placeholder="Search products..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search products"
+              />
+              <button type="submit" className="nav-search-btn">
+                Search
+              </button>
+            </form>
+          </div>
+
+          <nav className="customer-links" aria-label="Main">
             <button
               type="button"
-              className="profile-icon-btn"
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-expanded={menuOpen}
+              className="customer-theme-toggle"
+              onClick={() =>
+                setTheme((current) => (current === "dark" ? "light" : "dark"))
+              }
+              aria-label={`Switch to ${
+                theme === "dark" ? "light" : "dark"
+              } theme`}
+              aria-pressed={theme === "dark"}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
             >
-              <span className="profile-btn-name">
-                {user ? profile?.username || "Account" : "Account"}
-              </span>
+              {theme === "dark" ? (
+                <Sun size={16} strokeWidth={1.5} aria-hidden="true" />
+              ) : (
+                <Moon size={16} strokeWidth={1.5} aria-hidden="true" />
+              )}
+              <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
             </button>
 
-            {menuOpen && (
-              <div className="profile-dropdown" role="menu">
-                {!user ? (
-                  <>
-                    <Link
-                      to="/login"
-                      className="pd-item"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Log in
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="pd-item pd-item-primary"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Create account
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <div className="pd-user-header">
-                      <strong>{profile?.username}</strong>
-                      <span>{profile?.email}</span>
-                    </div>
-                    <div className="pd-divider" />
-                    <Link
-                      to="/profile"
-                      className="pd-item"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Profile &amp; addresses
-                    </Link>
-                    <button
-                      type="button"
-                      className="pd-item pd-logout"
-                      onClick={handleLogout}
-                    >
-                      Log out
-                    </button>
-                  </>
+            {user?.role === "customer" && (
+              <>
+                <NavLink
+                  to="/cart"
+                  className={({ isActive }) =>
+                    isActive ? "cust-link active" : "cust-link"
+                  }
+                >
+                  Cart
+                  {cartCount > 0 && (
+                    <span className="cart-badge">{cartCount}</span>
+                  )}
+                </NavLink>
+                <NavLink
+                  to="/chat"
+                  className={({ isActive }) =>
+                    isActive ? "cust-link active" : "cust-link"
+                  }
+                >
+                  Messages
+                </NavLink>
+                {user.sellerStatus === "none" && (
+                  <Link to="/become-seller" className="become-seller-pill">
+                    Become a Seller
+                  </Link>
                 )}
-              </div>
+                {user.sellerStatus === "pending" && (
+                  <Link to="/become-seller" className="status-pill-pending">
+                    Seller pending
+                  </Link>
+                )}
+              </>
             )}
-          </div>
-        </nav>
+
+            {user?.role === "seller" && (
+              <Link to="/seller/dashboard" className="cust-link">
+                Seller Studio
+              </Link>
+            )}
+            {user?.role === "admin" && (
+              <Link to="/admin/dashboard" className="cust-link">
+                Admin
+              </Link>
+            )}
+
+            <div className="profile-menu-wrap" ref={dropdownRef}>
+              <button
+                type="button"
+                className="profile-icon-btn"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-expanded={menuOpen}
+              >
+                <UserRound
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <span className="profile-btn-name">
+                  {user ? profile?.username || "Account" : "Account"}
+                </span>
+              </button>
+
+              {menuOpen && (
+                <div className="profile-dropdown" role="menu">
+                  {!user ? (
+                    <>
+                      <Link
+                        to="/login"
+                        className="pd-item"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Log in
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="pd-item pd-item-primary"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Create account
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <div className="pd-user-header">
+                        <strong>{profile?.username}</strong>
+                        <span>{profile?.email}</span>
+                      </div>
+                      <div className="pd-divider" />
+                      <Link
+                        to="/profile"
+                        className="pd-item"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Profile &amp; addresses
+                      </Link>
+                      <button
+                        type="button"
+                        className="pd-item pd-logout"
+                        onClick={handleLogout}
+                      >
+                        Log out
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </nav>
+        </div>
       </header>
 
       <main className="customer-content">
