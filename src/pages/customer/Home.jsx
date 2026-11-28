@@ -2,41 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getPublicProductTypes, getPublicProducts } from "../../api/product";
 import api from "../../api/axios";
+import ProductCard from "../../components/ProductCard";
 import "../../styles/home.css";
-
-const money = (value) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
-
-function getPrice(item) {
-  if (item.minPrice == null) return "Price unavailable";
-  if (item.minPrice === item.maxPrice) return money(item.minPrice);
-  return `From ${money(item.minPrice)}`;
-}
-
-function ProductCard({ item }) {
-  return (
-    <Link to={`/products/${item._id}`} className="home-product-card">
-      <div className="home-product-image">
-        {item.image?.url ? (
-          <img src={item.image.url} alt={item.name} loading="lazy" />
-        ) : (
-          <div className="home-product-no-image">No image available</div>
-        )}
-        {item.isSoldOut && <span className="home-sold-out">Sold out</span>}
-      </div>
-      <div className="home-product-info">
-        <span className="home-product-brand">
-          {item.brandName || item.brand?.name || "Marketplace"}
-        </span>
-        <h3>{item.name}</h3>
-        <p className="home-product-price">{getPrice(item)}</p>
-      </div>
-    </Link>
-  );
-}
 
 function ProductSection({ title, subtitle, products, loading }) {
   return (
@@ -104,6 +71,8 @@ export default function Home() {
   const priceProducts = priceProductsQuery.data?.data || [];
   const allLoadedProducts = [...newProducts, ...priceProducts];
 
+  const categoryIcons = ["📱", "💻", "🎧", "👟", "🏠", "⌚"];
+  const typeIcons = ["📲", "🖥️", "⌨️", "🎒", "📷", "🎮"];
 
   const thumbStyle = {
     width: 44,
@@ -126,9 +95,14 @@ export default function Home() {
             you’ll love.
           </h1>
           <p>Discover great products from stores and sellers in one place.</p>
-          <Link to="/shop" className="home-primary-button">
-            Start shopping <span aria-hidden="true">→</span>
-          </Link>
+          <div className="home-hero-actions">
+            <Link to="/shop" className="home-primary-button">
+              Shop Now <span aria-hidden="true">→</span>
+            </Link>
+            <Link to="/shop" className="home-secondary-button">
+              View Deals
+            </Link>
+          </div>
           <div className="home-hero-note">
             <span>✓</span> Explore products from multiple sellers
           </div>

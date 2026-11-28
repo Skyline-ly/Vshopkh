@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import ProductTypeForm from "./ProductTypeForm";
-import "../../styles/adminProductType.css"
+import "../../styles/adminProductType.css";
 
 const PT_BASE = "/product-type";
 const CAT_BASE = "/category";

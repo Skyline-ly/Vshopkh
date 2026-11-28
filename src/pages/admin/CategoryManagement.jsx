@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
-import "../../styles/adminCategory.css"
+import "../../styles/adminCategory.css";
 
 const BASE_PATH = "/category"; // Change to "/category" if your server uses /api/category
 
