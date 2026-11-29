@@ -55,78 +55,61 @@ export default function SellerDeliverySettings() {
   };
 
   if (loadingCouriers || loadingProfile) {
-    return <div style={{ padding: 24 }}>Loading delivery settings…</div>;
+    return (
+      <div className="seller-deliveries__loading">
+        Loading delivery settings…
+      </div>
+    );
   }
 
   return (
-    <div style={{ padding: 24, maxWidth: 680, color: "#0f172a" }}>
-      <h1 style={{ margin: "0 0 6px" }}>Shop Delivery Settings</h1>
-      <p style={{ color: "#64748b", marginBottom: 20 }}>
+    <section className="seller-deliveries">
+      <h1>Shop Delivery Settings</h1>
+      <p className="seller-deliveries__description">
         Select which platform delivery companies your shop supports.
       </p>
 
       {errMsg && (
-        <div
-          style={{
-            background: "#fee2e2",
-            color: "#b91c1c",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 14,
-          }}
-        >
+        <div className="seller-deliveries__alert is-error" role="alert">
           {errMsg}
         </div>
       )}
       {okMsg && (
-        <div
-          style={{
-            background: "#dcfce7",
-            color: "#15803d",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 14,
-          }}
-        >
+        <div className="seller-deliveries__alert is-success" role="status">
           {okMsg}
         </div>
       )}
 
       {couriers.length === 0 ? (
-        <p style={{ color: "#64748b" }}>
+        <p className="seller-deliveries__empty">
           No delivery companies configured by admin yet.
         </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="seller-deliveries__options">
           {couriers.map((c) => {
             const idStr = String(c._id);
             const checked = selectedIds.includes(idStr);
             return (
               <label
                 key={c._id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: 14,
-                  borderRadius: 10,
-                  background: checked ? "#ecfdf5" : "#ffffff",
-                  border: checked ? "1px solid #059669" : "1px solid #cbd5e1",
-                  cursor: "pointer",
-                }}
+                className={`seller-deliveries__option${
+                  checked ? " is-selected" : ""
+                }`}
               >
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleId(idStr)}
                 />
-                <div style={{ flex: 1 }}>
+                <div className="seller-deliveries__details">
                   <strong>{c.name}</strong>
-                  <div style={{ fontSize: 13, color: "#64748b" }}>
+                  <div className="seller-deliveries__eta">
                     Estimated: {c.estimatedDays}
                   </div>
                 </div>
-                <strong>${Number(c.fee).toFixed(2)}</strong>
+                <strong className="seller-deliveries__fee">
+                  ${Number(c.fee).toFixed(2)}
+                </strong>
               </label>
             );
           })}
@@ -135,22 +118,12 @@ export default function SellerDeliverySettings() {
 
       <button
         type="button"
+        className="seller-deliveries__save"
         onClick={() => saveMut.mutate()}
         disabled={selectedIds.length === 0 || saveMut.isPending}
-        style={{
-          marginTop: 18,
-          background: "#059669",
-          color: "#ffffff",
-          border: "none",
-          padding: "10px 18px",
-          borderRadius: 8,
-          fontWeight: 600,
-          cursor: selectedIds.length === 0 ? "not-allowed" : "pointer",
-          opacity: selectedIds.length === 0 ? 0.5 : 1,
-        }}
       >
         {saveMut.isPending ? "Saving…" : "Save Shop Couriers"}
       </button>
-    </div>
+    </section>
   );
 }

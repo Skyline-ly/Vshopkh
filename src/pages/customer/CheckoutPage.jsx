@@ -251,7 +251,7 @@ export default function CheckoutPage() {
                           color: "#475569",
                         }}
                       >
-                        {addr.street}, {addr.city}
+                        {addr.street}
                         {addr.province
                           ? `, ${addr.province}`
                           : ""}

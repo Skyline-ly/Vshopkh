@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import api from "../../api/axios";
+import "../../styles/sellerFlow.css";
 
 export default function ProductCreate() {
   const navigate = useNavigate();
@@ -102,34 +103,18 @@ export default function ProductCreate() {
       setErrMsg(e.response?.data?.message || "Failed to create product"),
   });
 
-  const inputStyle = {
-    width: "100%",
-    padding: "9px 12px",
-    borderRadius: 8,
-    border: "1px solid #cbd5e1",
-    marginTop: 4,
-    marginBottom: 14,
-    boxSizing: "border-box",
-  };
-
   return (
-    <div style={{ maxWidth: 740, margin: "20px auto", padding: 20, color: "#0f172a" }}>
-      <h1 style={{ marginTop: 0 }}>Create New Product</h1>
-      <p style={{ color: "#64748b", marginBottom: 18 }}>
-        Step 1: Select Category → Step 2: Select Product Type → Step 3: Select Brand &amp; fill in specifications.
-      </p>
+    <div className="seller-product-create">
+      <header className="seller-product-create__header">
+        <h1>Create New Product</h1>
+        <p>
+          Step 1: Select Category → Step 2: Select Product Type → Step 3: Select
+          Brand &amp; fill in specifications.
+        </p>
+      </header>
 
       {errMsg && (
-        <div
-          style={{
-            background: "#fee2e2",
-            color: "#b91c1c",
-            padding: "10px 14px",
-            borderRadius: 8,
-            marginBottom: 16,
-            fontWeight: 600,
-          }}
-        >
+        <div className="seller-product-create__error" role="alert">
           {errMsg}
         </div>
       )}
@@ -139,19 +124,15 @@ export default function ProductCreate() {
           e.preventDefault();
           createMut.mutate();
         }}
-        style={{
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
-          borderRadius: 12,
-          padding: 20,
-        }}
+        className="seller-product-create__form"
       >
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+        <div className="seller-product-create__grid">
           {/* 1. Category */}
-          <div>
-            <label>1. Category *</label>
+          <div className="seller-product-create__field">
+            <label htmlFor="seller-product-category">1. Category *</label>
             <select
-              style={inputStyle}
+              id="seller-product-category"
+              className="seller-product-create__control"
               value={categoryId}
               onChange={(e) => handleCategoryChange(e.target.value)}
               required
@@ -166,10 +147,11 @@ export default function ProductCreate() {
           </div>
 
           {/* 2. Product Type */}
-          <div>
-            <label>2. Product Type *</label>
+          <div className="seller-product-create__field">
+            <label htmlFor="seller-product-type">2. Product Type *</label>
             <select
-              style={inputStyle}
+              id="seller-product-type"
+              className="seller-product-create__control"
               value={productTypeId}
               onChange={(e) => handleProductTypeChange(e.target.value)}
               disabled={!categoryId}
@@ -187,10 +169,11 @@ export default function ProductCreate() {
           </div>
 
           {/* 3. Brand */}
-          <div>
-            <label>3. Brand *</label>
+          <div className="seller-product-create__field">
+            <label htmlFor="seller-product-brand">3. Brand *</label>
             <select
-              style={inputStyle}
+              id="seller-product-brand"
+              className="seller-product-create__control"
               value={brandId}
               onChange={(e) => handleBrandChange(e.target.value)}
               disabled={!productTypeId}
@@ -210,32 +193,15 @@ export default function ProductCreate() {
 
         {/* Auto-Loaded Brand Specification Fields */}
         {specifications.length > 0 && (
-          <div
-            style={{
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              borderRadius: 10,
-              padding: 14,
-              marginBottom: 16,
-            }}
-          >
-            <h4 style={{ margin: "0 0 10px" }}>
+          <section className="seller-product-create__specifications">
+            <h2>
               Brand Specifications (Read-Only Info for Customers)
-            </h4>
+            </h2>
             {specifications.map((spec, idx) => (
-              <div
-                key={idx}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "180px 1fr",
-                  gap: 10,
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <strong style={{ fontSize: 13 }}>{spec.label}</strong>
+              <div key={idx} className="seller-product-create__spec-row">
+                <strong>{spec.label}</strong>
                 <input
-                  style={{ ...inputStyle, marginTop: 0, marginBottom: 0 }}
+                  className="seller-product-create__control"
                   value={spec.value}
                   onChange={(e) => {
                     const copy = [...specifications];
@@ -247,22 +213,24 @@ export default function ProductCreate() {
                 />
               </div>
             ))}
-          </div>
+          </section>
         )}
 
-        <label>Product Title *</label>
+        <label htmlFor="seller-product-title">Product Title *</label>
         <input
-          style={inputStyle}
+          id="seller-product-title"
+          className="seller-product-create__control"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g., Apple iPhone 15 Pro Max"
           required
         />
 
-        <label>Description</label>
+        <label htmlFor="seller-product-description">Description</label>
         <textarea
+          id="seller-product-description"
           rows={4}
-          style={inputStyle}
+          className="seller-product-create__control"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Describe your product condition, warranty, and key features..."
@@ -271,15 +239,7 @@ export default function ProductCreate() {
         <button
           type="submit"
           disabled={createMut.isPending}
-          style={{
-            background: "#2563eb",
-            color: "#ffffff",
-            border: "none",
-            padding: "11px 18px",
-            borderRadius: 8,
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
+          className="seller-product-create__submit"
         >
           {createMut.isPending
             ? "Creating Draft..."

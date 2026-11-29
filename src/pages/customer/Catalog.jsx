@@ -137,9 +137,10 @@ export default function Catalog() {
             </div>
 
             <div className="filter-modal-body">
-              <label>
-                <span>Brand</span>
+              <div className="filter-field">
+                <label htmlFor="filter-brand">Brand</label>
                 <select
+                  id="filter-brand"
                   value={brand}
                   onChange={(e) => setBrand(e.target.value)}
                 >
@@ -150,11 +151,15 @@ export default function Catalog() {
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
 
-              <label>
-                <span>Sort</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <div className="filter-field">
+                <label htmlFor="filter-sort">Sort</label>
+                <select
+                  id="filter-sort"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
                   <option value="-createdAt">Newest</option>
                   <option value="createdAt">Oldest</option>
                   <option value="name">Name (A–Z)</option>
@@ -162,11 +167,12 @@ export default function Catalog() {
                   <option value="minPrice">Price ↑</option>
                   <option value="-minPrice">Price ↓</option>
                 </select>
-              </label>
+              </div>
 
-              <label>
-                <span>Min price</span>
+              <div className="filter-field">
+                <label htmlFor="filter-min-price">Min price</label>
                 <input
+                  id="filter-min-price"
                   type="number"
                   min="0"
                   value={priceRange.minPrice}
@@ -175,11 +181,12 @@ export default function Catalog() {
                   }
                   placeholder="0"
                 />
-              </label>
+              </div>
 
-              <label>
-                <span>Max price</span>
+              <div className="filter-field">
+                <label htmlFor="filter-max-price">Max price</label>
                 <input
+                  id="filter-max-price"
                   type="number"
                   min="0"
                   value={priceRange.maxPrice}
@@ -188,14 +195,17 @@ export default function Catalog() {
                   }
                   placeholder="Any"
                 />
-              </label>
+              </div>
 
               {productType && availableFilters.length > 0 && (
                 <div className="filter-modal-attrs">
                   {availableFilters.map(({ attribute, values }) => (
-                    <label key={attribute._id}>
-                      <span>{attribute.name}</span>
+                    <div key={attribute._id} className="filter-field">
+                      <label htmlFor={`filter-attr-${attribute._id}`}>
+                        {attribute.name}
+                      </label>
                       <select
+                        id={`filter-attr-${attribute._id}`}
                         value={filterValues[attribute._id] || ""}
                         onChange={(e) =>
                           setFilterValues((c) => ({
@@ -211,7 +221,7 @@ export default function Catalog() {
                           </option>
                         ))}
                       </select>
-                    </label>
+                    </div>
                   ))}
                 </div>
               )}

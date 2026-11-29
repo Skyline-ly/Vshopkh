@@ -18,6 +18,8 @@ const TABS = [
 export default function AdminOrders() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(15);
   const [errMsg, setErrMsg] = useState("");
 
   const { data, isLoading } = useQuery({
@@ -37,6 +39,15 @@ export default function AdminOrders() {
   });
 
   const orders = data?.data || [];
+  const pageCount = Math.max(1, Math.ceil(orders.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const visibleOrders = orders.slice(
+    (currentPage - 1) * perPage,
+    currentPage * perPage
+  );
+  const firstResult =
+    orders.length === 0 ? 0 : (currentPage - 1) * perPage + 1;
+  const lastResult = Math.min(currentPage * perPage, orders.length);
 
   return (
     <div className="ord-page" style={{ color: "#f8fafc" }}>
@@ -55,7 +66,10 @@ export default function AdminOrders() {
             key={st || "all"}
             type="button"
             className={`ord-tab ${statusFilter === st ? "active" : ""}`}
-            onClick={() => setStatusFilter(st)}
+            onClick={() => {
+              setStatusFilter(st);
+              setPage(1);
+            }}
           >
             {st || "All"}
           </button>
@@ -72,7 +86,7 @@ export default function AdminOrders() {
         </div>
       ) : (
         <div className="ord-list">
-          {orders.map((ord) => (
+          {visibleOrders.map((ord) => (
             <div
               key={ord._id}
               className="ord-card"
@@ -122,7 +136,10 @@ export default function AdminOrders() {
                     <strong>Address:</strong>{" "}
                     {ord.shippingAddress?.recipientName} (
                     {ord.shippingAddress?.phone}) —{" "}
-                    {ord.shippingAddress?.street}, {ord.shippingAddress?.city}
+                    {ord.shippingAddress?.street}
+                    {ord.shippingAddress?.province
+                      ? `, ${ord.shippingAddress.province}`
+                      : ""}
                   </div>
                 </div>
 
@@ -153,6 +170,51 @@ export default function AdminOrders() {
             </div>
           ))}
         </div>
+      )}
+
+      {!isLoading && orders.length > 0 && (
+        <footer className="aa-shops-pagination order-list-pagination">
+          <div className="order-list-page-info">
+            <span>
+              Showing {firstResult}–{lastResult} of {orders.length} results
+            </span>
+            <label>
+              Rows per page
+              <select
+                value={perPage}
+                onChange={(event) => {
+                  setPerPage(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {[10, 15, 25, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div>
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              ‹ Prev
+            </button>
+            <span>{currentPage}/{pageCount}</span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={currentPage >= pageCount}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next ›
+            </button>
+          </div>
+        </footer>
       )}
     </div>
   );

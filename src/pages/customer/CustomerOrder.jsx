@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import {
   generateKhqrPayment,
 } from "../../api/order";
 import BakongKhqrModal from "../../components/BakongKhqrModal";
+import "../../styles/order.css"
 
 const TABS = [
   "",
@@ -19,6 +21,25 @@ const TABS = [
   "Completed",
   "Cancelled",
 ];
+
+function formatVariantKey(key = "") {
+  return key
+    .split("|")
+    .map((part) => {
+      const segments = part.split(":");
+      return segments.length > 1 ? segments[segments.length - 1] : part;
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function getStatusClass(status) {
+  if (["Completed", "Picked Up", "Paid"].includes(status)) return "is-success";
+  if (["Confirmed", "Processing", "Ready for Pickup"].includes(status))
+    return "is-info";
+  if (status === "Cancelled") return "is-cancelled";
+  return "";
+}
 
 export default function CustomerOrders() {
   const qc = useQueryClient();
@@ -56,12 +77,7 @@ export default function CustomerOrders() {
   return (
     <div className="ord-page">
       <div className="ord-header">
-        <div>
-          <h1>My Orders</h1>
-          <p className="ord-subtitle">
-            Complete online KHQR payments, track delivery status, or cancel before seller confirms
-          </p>
-        </div>
+        <h1>My Orders</h1>
       </div>
 
       <div className="ord-tabs">
@@ -80,7 +96,7 @@ export default function CustomerOrders() {
       {errMsg && <div className="ord-error">{errMsg}</div>}
 
       {isLoading ? (
-        <p>Loading orders…</p>
+        <p className="ord-loading">Loading orders…</p>
       ) : orders.length === 0 ? (
         <div className="ord-empty">
           <h3>No orders found</h3>
@@ -92,8 +108,9 @@ export default function CustomerOrders() {
         <div className="ord-list">
           {orders.map((ord) => {
             const canCancel = ["Pending", "Paid"].includes(ord.status);
+            const isPaid = ord.payment?.status === "paid";
             const canPayQr =
-              ord.payment?.status !== "paid" &&
+              !isPaid &&
               ord.payment?.status !== "refund_pending" &&
               ord.payment?.status !== "refunded" &&
               ord.status !== "Cancelled";
@@ -102,21 +119,28 @@ export default function CustomerOrders() {
               <div key={ord._id} className="ord-card">
                 <div className="ord-card-top">
                   <div>
-                    <strong>{ord.orderNo}</strong> · Shop:{" "}
-                    <span>{ord.seller?.username || "Seller"}</span>
+                    <div className="ord-meta-line">
+                      <strong className="ord-order-no">{ord.orderNo}</strong>
+                      <span className="ord-dot">•</span>
+                      <span className="ord-shop-name">
+                        Shop: <strong>{ord.seller?.username || "Seller"}</strong>
+                      </span>
+                    </div>
                     <div className="ord-date">
                       {new Date(ord.createdAt).toLocaleString()}
                     </div>
                   </div>
 
                   <div className="ord-badges">
-                    <span className="ord-badge">{ord.status}</span>
+                    <span className={`ord-badge ${getStatusClass(ord.status)}`}>
+                      {ord.status}
+                    </span>
                     <span
-                      className={`ord-pay-badge ${
-                        ord.payment?.status === "paid" ? "paid" : "unpaid"
-                      }`}
+                      className={`ord-pay-badge ${isPaid ? "paid" : "unpaid"}`}
                     >
-                      KHQR ({ord.payment?.status})
+                      {isPaid
+                        ? "Payment successfully"
+                        : `KHQR · ${ord.payment?.status || "unpaid"}`}
                     </span>
                   </div>
                 </div>
@@ -125,16 +149,17 @@ export default function CustomerOrders() {
                   {ord.items.map((item, idx) => (
                     <div key={idx} className="ord-item-row">
                       <div>
-                        <strong>{item.name}</strong>
+                        <span className="ord-item-name">{item.name}</span>
+                        <span className="ord-item-qty"> × {item.quantity}</span>
                         {item.combinationKey && (
-                          <span style={{ color: "#64748b", fontSize: 12 }}>
-                            {" "}
-                            ({item.combinationKey})
-                          </span>
-                        )}{" "}
-                        × {item.quantity}
+                          <div className="ord-item-variant">
+                            {formatVariantKey(item.combinationKey)}
+                          </div>
+                        )}
                       </div>
-                      <span>${Number(item.total).toFixed(2)}</span>
+                      <span className="ord-item-price">
+                        ${Number(item.total).toFixed(2)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -150,7 +175,10 @@ export default function CustomerOrders() {
                       <strong>Address:</strong>{" "}
                       {ord.shippingAddress?.recipientName} (
                       {ord.shippingAddress?.phone}) —{" "}
-                      {ord.shippingAddress?.street}, {ord.shippingAddress?.city}
+                      {ord.shippingAddress?.street}
+                      {ord.shippingAddress?.province
+                        ? `, ${ord.shippingAddress.province}`
+                        : ""}
                     </div>
                     {ord.note && (
                       <div>
@@ -164,6 +192,7 @@ export default function CustomerOrders() {
                           href={ord.deliveryProof.url}
                           target="_blank"
                           rel="noreferrer"
+                          className="ord-proof-link"
                         >
                           View Delivery Photo
                         </a>
@@ -172,18 +201,12 @@ export default function CustomerOrders() {
                   </div>
 
                   <div className="ord-total-box">
+                    <div className="ord-total-label">Order Total</div>
                     <div className="ord-total">
-                      Total: ${Number(ord.totalAmount).toFixed(2)}
+                      ${Number(ord.totalAmount).toFixed(2)}
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        marginTop: 8,
-                      }}
-                    >
+                    <div className="ord-actions">
                       {canPayQr && (
                         <button
                           type="button"
@@ -198,7 +221,6 @@ export default function CustomerOrders() {
                         <Link
                           to={`/chat?sellerId=${ord.seller._id}`}
                           className="btn-ord-secondary"
-                          style={{ textDecoration: "none" }}
                         >
                           Chat Seller
                         </Link>

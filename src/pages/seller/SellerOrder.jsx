@@ -10,6 +10,7 @@ import {
     getSellerOrders,
     updateOrderStatus,
 } from "../../api/order";
+import "../../styles/order.css";
 
 
 const NEXT_STEP = {
@@ -134,7 +135,6 @@ export default function SellerOrders() {
     return (
         <div
             className="ord-page"
-            style={{ color: "#f8fafc" }}
         >
             {/* Header */}
             <div className="ord-header">
@@ -143,10 +143,7 @@ export default function SellerOrders() {
                         Shop Orders
                     </h1>
 
-                    <p
-                        className="ord-subtitle"
-                        style={{ color: "#94a3b8" }}
-                    >
+                    <p className="ord-subtitle">
                         Confirm paid orders, pack &amp; hand off to
                         courier, and upload delivery proof to unlock payout.
                     </p>
@@ -187,10 +184,7 @@ export default function SellerOrders() {
             ) : isLoading ? (
                 <p>Loading shop orders…</p>
             ) : orders.length === 0 ? (
-                <div
-                    className="ord-empty"
-                    style={{ color: "#0f172a" }}
-                >
+                <div className="ord-empty">
                     <h3>No shop orders found</h3>
                 </div>
             ) : (
@@ -208,7 +202,6 @@ export default function SellerOrders() {
                             <div
                                 key={ord._id}
                                 className="ord-card"
-                                style={{ color: "#0f172a" }}
                             >
                                 {/* Order Header */}
                                 <div className="ord-card-top">
@@ -275,10 +268,7 @@ export default function SellerOrders() {
 
                                                 {item.combinationKey && (
                                                     <span
-                                                        style={{
-                                                            color: "#64748b",
-                                                            fontSize: 12,
-                                                        }}
+                                                        className="ord-item-variant"
                                                     >
                                                         {" "}
                                                         ({item.combinationKey})
@@ -324,8 +314,10 @@ export default function SellerOrders() {
                                             {" ("}
                                             {ord.shippingAddress?.phone}
                                             {") — "}
-                                            {ord.shippingAddress?.street},{" "}
-                                            {ord.shippingAddress?.city}
+                                            {ord.shippingAddress?.street}
+                                            {ord.shippingAddress?.province
+                                              ? `, ${ord.shippingAddress.province}`
+                                              : ""}
                                         </div>
 
                                         {ord.note && (
@@ -340,6 +332,7 @@ export default function SellerOrders() {
                                             <div style={{ marginTop: 8 }}>
                                                 <input
                                                     type="text"
+                                                    className="seller-order__tracking-input"
                                                     placeholder="Enter courier tracking code..."
                                                     value={
                                                         trackingInputs[ord._id] || ""
@@ -350,12 +343,6 @@ export default function SellerOrders() {
                                                             [ord._id]: e.target.value,
                                                         }))
                                                     }
-                                                    style={{
-                                                        padding: "6px 10px",
-                                                        borderRadius: 6,
-                                                        border: "1px solid #cbd5e1",
-                                                        width: 240,
-                                                    }}
                                                 />
                                             </div>
                                         )}
@@ -364,12 +351,7 @@ export default function SellerOrders() {
                                         {ord.status === "Picked Up" && (
                                             <div style={{ marginTop: 8 }}>
                                                 <label
-                                                    style={{
-                                                        fontSize: 12,
-                                                        fontWeight: 700,
-                                                        display: "block",
-                                                        marginBottom: 4,
-                                                    }}
+                                                    className="seller-order__proof-label"
                                                 >
                                                     Upload Delivery Proof Photo
                                                     (Required):
@@ -389,11 +371,7 @@ export default function SellerOrders() {
 
                                                 {proofFiles[ord._id] && (
                                                     <div
-                                                        style={{
-                                                            fontSize: 12,
-                                                            marginTop: 4,
-                                                            color: "#16a34a",
-                                                        }}
+                                                        className="seller-order__proof-selected"
                                                     >
                                                         Selected:{" "}
                                                         {proofFiles[ord._id].name}
@@ -427,14 +405,7 @@ export default function SellerOrders() {
                                             ).toFixed(2)}
                                         </div>
 
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                gap: 8,
-                                                flexWrap: "wrap",
-                                                marginTop: 8,
-                                            }}
-                                        >
+                                        <div className="ord-actions">
                                             {/* Advance Status */}
                                             {action && (
                                                 <button

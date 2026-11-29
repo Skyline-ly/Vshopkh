@@ -11,6 +11,8 @@ import {
 export default function AdminPayments() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(15);
   const [errMsg, setErrMsg] = useState("");
 
   const { data, isLoading } = useQuery({
@@ -40,9 +42,21 @@ export default function AdminPayments() {
   });
 
   const payments = data?.data || [];
+  const pageCount = Math.max(1, Math.ceil(payments.length / perPage));
+  const currentPage = Math.min(page, pageCount);
+  const visiblePayments = payments.slice(
+    (currentPage - 1) * perPage,
+    currentPage * perPage
+  );
+  const firstResult =
+    payments.length === 0 ? 0 : (currentPage - 1) * perPage + 1;
+  const lastResult = Math.min(currentPage * perPage, payments.length);
 
   return (
-    <div className="ord-page" style={{ color: "#f8fafc" }}>
+    <div
+      className="ord-page admin-payments-page"
+      style={{ color: "#f8fafc" }}
+    >
       <div className="ord-header">
         <div>
           <h1 style={{ margin: 0 }}>Online Payments &amp; Escrow Payouts</h1>
@@ -59,7 +73,10 @@ export default function AdminPayments() {
               key={st || "all"}
               type="button"
               className={`ord-tab ${statusFilter === st ? "active" : ""}`}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
             >
               {st ? st.replace("_", " ").toUpperCase() : "All Payments"}
             </button>
@@ -77,7 +94,7 @@ export default function AdminPayments() {
         </div>
       ) : (
         <div className="ord-list">
-          {payments.map((ord) => {
+          {visiblePayments.map((ord) => {
             const bank = ord.seller?.sellerBankInfo;
             return (
               <div
@@ -210,6 +227,51 @@ export default function AdminPayments() {
             );
           })}
         </div>
+      )}
+
+      {!isLoading && payments.length > 0 && (
+        <footer className="aa-shops-pagination order-list-pagination">
+          <div className="order-list-page-info">
+            <span>
+              Showing {firstResult}–{lastResult} of {payments.length} results
+            </span>
+            <label>
+              Rows per page
+              <select
+                value={perPage}
+                onChange={(event) => {
+                  setPerPage(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                {[10, 15, 25, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div>
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              ‹ Prev
+            </button>
+            <span>{currentPage}/{pageCount}</span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={currentPage >= pageCount}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next ›
+            </button>
+          </div>
+        </footer>
       )}
     </div>
   );

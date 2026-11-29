@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { BadgeCheck, UserCheck, Users } from "lucide-react";
+import { BadgeCheck, MapPin, UserCheck, Users } from "lucide-react";
 import api from "../../api/axios";
 import { getPending } from "../../api/product";
 
@@ -24,24 +24,31 @@ const DASHBOARD_CARDS = [
 ];
 
 async function getAdminSummary() {
-  const [usersResponse, pendingSellersResponse, pendingProductsResponse] =
-    await Promise.all([
-      api.get("/user/getAllUser", { params: { page: 1, limit: 1 } }),
-      api.get("/user/getAllUser", {
-        params: {
-          page: 1,
-          limit: 1,
-          role: "customer",
-          sellerStatus: "pending",
-        },
-      }),
-      getPending({ page: 1, limit: 1 }),
-    ]);
+  const [
+    usersResponse,
+    pendingSellersResponse,
+    pendingProductsResponse,
+    shopProvinceResponse,
+  ] = await Promise.all([
+    api.get("/user/getAllUser", { params: { page: 1, limit: 1 } }),
+    api.get("/user/getAllUser", {
+      params: {
+        page: 1,
+        limit: 1,
+        role: "customer",
+        sellerStatus: "pending",
+      },
+    }),
+    getPending({ page: 1, limit: 1 }),
+    api.get("/user/admin/shop-province-summary"),
+  ]);
 
   return {
     totalUsers: usersResponse.data.data.total,
     pendingSellerApplications: pendingSellersResponse.data.data.total,
     pendingProducts: pendingProductsResponse.pagination?.total ?? 0,
+    totalShops: shopProvinceResponse.data.data.totalShops,
+    shopsByProvince: shopProvinceResponse.data.data.shopsByProvince,
   };
 }
 
@@ -101,7 +108,53 @@ export default function AdminDashboard() {
       </section>
 
       <section
-        className="admin-dashboard-panel"
+        className="admin-dashboard-panel admin-dashboard-province-panel"
+        aria-labelledby="admin-shop-province-title"
+      >
+        <div className="admin-dashboard-panel-header">
+          <div>
+            <h2 id="admin-shop-province-title">
+              <MapPin size={16} aria-hidden="true" />
+              Shops by province
+            </h2>
+            <p>
+              {isLoading
+                ? "Loading shop locations..."
+                : `${data?.totalShops ?? 0} approved or suspended shops`}
+            </p>
+          </div>
+        </div>
+        {isLoading ? (
+          <p className="admin-dashboard-message">Loading province totals...</p>
+        ) : data?.shopsByProvince?.length ? (
+          <div className="admin-dashboard-province-list">
+            {data.shopsByProvince.map(({ province, count }) => {
+              const maxCount = data.shopsByProvince[0].count;
+              const barWidth = `${Math.max(4, (count / maxCount) * 100)}%`;
+              return (
+                <div className="admin-dashboard-province-row" key={province}>
+                  <div className="admin-dashboard-province-label">
+                    <span>{province}</span>
+                    <strong>{count}</strong>
+                  </div>
+                  <div
+                    className="admin-dashboard-province-track"
+                    role="img"
+                    aria-label={`${count} shops in ${province}`}
+                  >
+                    <span style={{ width: barWidth }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="admin-dashboard-message">No seller shops found.</p>
+        )}
+      </section>
+
+      <section
+        className="admin-dashboard-panel admin-dashboard-quick-links-panel"
         aria-labelledby="admin-quick-links-title"
       >
         <div className="admin-dashboard-panel-header">
