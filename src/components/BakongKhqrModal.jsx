@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { checkOrderPayment } from "../api/order";
+import { checkKhqrPayment } from "../api/order";
 
 export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
-  const [statusMsg, setStatusMsg] = useState("Scan with Bakong or any KHQR bank app");
+  const [statusMsg, setStatusMsg] = useState(
+    "Scan with Bakong or any KHQR bank app"
+  );
   const [secondsLeft, setSecondsLeft] = useState(300);
 
   const orderId = orderData?.orderId;
@@ -28,25 +30,37 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
     return () => clearInterval(timer);
   }, [qrExpiration]);
 
-  // 2. Poll GET /api/order/:orderId/check-payment every 3 seconds
+  // 2. Poll GET /api/payment/khqr/:orderId/check every 3 seconds
   useEffect(() => {
     if (!orderId) return;
 
     const interval = setInterval(async () => {
       try {
-        const res = await checkOrderPayment(orderId);
-        if (res?.data?.paidAt || res?.data?.status === "confirmed") {
+        const res = await checkKhqrPayment(orderId);
+        if (
+          res?.paymentStatus === "paid" ||
+          res?.data?.paidAt ||
+          res?.data?.status === "Paid"
+        ) {
           clearInterval(interval);
-          setStatusMsg("Payment confirmed!");
+          setStatusMsg("Payment completed!");
           onSuccess?.(res.data);
         }
       } catch (err) {
-        const msg = err.response?.data?.message;
-        if (msg === "QR code has expired") {
+        const status = err.response?.status;
+        const msg = err.response?.data?.message || "";
+        const providerStatus = err.response?.data?.providerStatus;
+        if (
+          status === 401 ||
+          status === 403 ||
+          providerStatus === 403 ||
+          msg === "QR code has expired"
+        ) {
           clearInterval(interval);
-          setStatusMsg("QR code has expired. Please place a new order.");
+          setStatusMsg(
+            msg || "Payment verification was rejected. Check your account and Bakong configuration."
+          );
         }
-        // Ignore 404 "Payment not found" while waiting for customer scan
       }
     }, 3000);
 
@@ -135,7 +149,14 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
           </div>
         )}
 
-        <p style={{ fontSize: 13, color: "#2563eb", fontWeight: 600, margin: "0 0 16px" }}>
+        <p
+          style={{
+            fontSize: 13,
+            color: "#2563eb",
+            fontWeight: 600,
+            margin: "0 0 16px",
+          }}
+        >
           {statusMsg}
         </p>
 
@@ -145,8 +166,12 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
             className="btn btn-primary"
             onClick={async () => {
               try {
-                const res = await checkOrderPayment(orderId);
-                if (res?.data?.paidAt || res?.data?.status === "confirmed") {
+                const res = await checkKhqrPayment(orderId);
+                if (
+                  res?.paymentStatus === "paid" ||
+                  res?.data?.paidAt ||
+                  res?.data?.status === "Paid"
+                ) {
                   onSuccess?.(res.data);
                 } else {
                   setStatusMsg("Payment not received yet — scan KHQR first.");
@@ -163,7 +188,7 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
           </button>
 
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            Pay Later
           </button>
         </div>
       </div>

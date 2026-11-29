@@ -1,14 +1,18 @@
 import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 
 export default function BecomeSeller() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
 
   const [businessName, setBusinessName] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
   const [reportFile, setReportFile] = useState(null);
   const [errMsg, setErrMsg] = useState("");
 
@@ -32,6 +36,9 @@ export default function BecomeSeller() {
       fd.append("businessName", businessName.trim());
       fd.append("businessAddress", businessAddress.trim());
       fd.append("businessPhone", businessPhone.trim());
+      fd.append("bankName", bankName.trim());
+      fd.append("accountNumber", accountNumber.trim());
+      fd.append("accountName", accountName.trim());
       fd.append("report", reportFile);
 
       return api
@@ -42,6 +49,7 @@ export default function BecomeSeller() {
     },
     onSuccess: () => {
       setErrMsg("");
+      qc.invalidateQueries({ queryKey: ["my-profile"] });
       navigate("/profile");
     },
     onError: (e) => {
@@ -51,16 +59,37 @@ export default function BecomeSeller() {
 
   if (user?.sellerStatus === "pending") {
     return (
-      <div style={{ maxWidth: 640, margin: "32px auto", padding: 24, background: "#fef3c7", borderRadius: 12, color: "#92400e" }}>
+      <div
+        style={{
+          maxWidth: 640,
+          margin: "32px auto",
+          padding: 24,
+          background: "#fef3c7",
+          borderRadius: 12,
+          color: "#92400e",
+        }}
+      >
         <h2>Application Under Review</h2>
-        <p>Your seller application has been submitted and is waiting for Admin approval.</p>
+        <p>
+          Your seller application has been submitted and is waiting for Admin
+          approval.
+        </p>
       </div>
     );
   }
 
   if (user?.role === "seller" && user?.sellerStatus === "approved") {
     return (
-      <div style={{ maxWidth: 640, margin: "32px auto", padding: 24, background: "#dcfce7", borderRadius: 12, color: "#166534" }}>
+      <div
+        style={{
+          maxWidth: 640,
+          margin: "32px auto",
+          padding: 24,
+          background: "#dcfce7",
+          borderRadius: 12,
+          color: "#166534",
+        }}
+      >
         <h2>You are an Approved Seller!</h2>
         <p>Go to your Seller Dashboard to start adding products.</p>
       </div>
@@ -78,10 +107,18 @@ export default function BecomeSeller() {
   };
 
   return (
-    <div style={{ maxWidth: 680, margin: "24px auto", padding: 20, color: "#0f172a" }}>
+    <div
+      style={{
+        maxWidth: 680,
+        margin: "24px auto",
+        padding: 20,
+        color: "#0f172a",
+      }}
+    >
       <h1 style={{ marginBottom: 4 }}>Become a Seller</h1>
       <p style={{ color: "#64748b", marginBottom: 18 }}>
-        Open your store on our marketplace. Complete your shop details and registration form below.
+        Open your store on our marketplace. Complete your shop details, payout
+        bank account, and registration form below.
       </p>
 
       {/* Step 1: Admin Registration Form Template (if uploaded) */}
@@ -163,7 +200,7 @@ export default function BecomeSeller() {
           style={inputStyle}
           value={businessName}
           onChange={(e) => setBusinessName(e.target.value)}
-          placeholder="e.g., Battambang Tech Store"
+          placeholder="e.g., Phnom Penh Tech Store"
           required
         />
 
@@ -172,7 +209,7 @@ export default function BecomeSeller() {
           style={inputStyle}
           value={businessAddress}
           onChange={(e) => setBusinessAddress(e.target.value)}
-          placeholder="e.g., Street 2, Krong Battambang"
+          placeholder="e.g., Chroy Changvar, Phnom Penh"
           required
         />
 
@@ -182,6 +219,41 @@ export default function BecomeSeller() {
           value={businessPhone}
           onChange={(e) => setBusinessPhone(e.target.value)}
           placeholder="e.g., 012 345 678"
+          required
+        />
+
+        <h3 style={{ marginTop: 8 }}>Payout Bank Account (For Order Settlements)</h3>
+
+        <label>Bank Name *</label>
+        <select
+          style={inputStyle}
+          value={bankName}
+          onChange={(e) => setBankName(e.target.value)}
+          required
+        >
+          <option value="">Select your bank…</option>
+          <option value="ABA Bank">ABA Bank</option>
+          <option value="ACLEDA Bank">ACLEDA Bank</option>
+          <option value="Wing Bank">Wing Bank</option>
+          <option value="Canadia Bank">Canadia Bank</option>
+          <option value="Bakong Wallet">Bakong Wallet</option>
+        </select>
+
+        <label>Bank Account Number / Bakong ID *</label>
+        <input
+          style={inputStyle}
+          value={accountNumber}
+          onChange={(e) => setAccountNumber(e.target.value)}
+          placeholder="e.g., 001 234 567"
+          required
+        />
+
+        <label>Account Holder Name *</label>
+        <input
+          style={inputStyle}
+          value={accountName}
+          onChange={(e) => setAccountName(e.target.value)}
+          placeholder="e.g., SOKHA CHAN"
           required
         />
 
@@ -209,7 +281,9 @@ export default function BecomeSeller() {
             cursor: "pointer",
           }}
         >
-          {applyMut.isPending ? "Submitting Application..." : "Submit Seller Application"}
+          {applyMut.isPending
+            ? "Submitting Application..."
+            : "Submit Seller Application"}
         </button>
       </form>
     </div>

@@ -16,9 +16,11 @@ import Catalog from "./pages/customer/Catalog";
 import ProductDetail from "./pages/customer/ProductDetail";
 import CartPage from "./pages/customer/CartPage";
 import CheckoutPage from "./pages/customer/CheckoutPage";
+import CustomerOrders from "./pages/customer/CustomerOrder";
 import BecomeSeller from "./pages/customer/BecomeSeller";
 
 import SellerDashboard from "./pages/seller/SellerDashboard";
+import SellerOrders from "./pages/seller/SellerOrder";
 import StockPrice from "./pages/seller/StockPrice";
 import ProductWizard from "./pages/seller/ProductWizard";
 import ProductCreate from "./pages/seller/ProductCreate";
@@ -36,6 +38,8 @@ import AdminUserShops from "./pages/admin/AdminUserShop";
 import AdminShopProducts from "./pages/admin/AdminShopProducts";
 import AdminDeliveries from "./pages/admin/AdminDelivery.jsx";
 import AdminBrands from "./pages/admin/AdminBrand.jsx";
+import AdminOrders from "./pages/admin/AdminOrders";
+import AdminPayments from "./pages/admin/AdminPayments";
 
 import ForgotPassword from "./context/ForgotPassword.jsx";
 import VerifyEmail from "./context/VerifyEmail.jsx";
@@ -84,6 +88,15 @@ export default function App() {
             />
 
             <Route
+              path="/orders"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <CustomerOrders />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/chat"
               element={
                 <ProtectedRoute allowedRoles={["customer"]}>
@@ -124,6 +137,7 @@ export default function App() {
             <Route path="/seller/products/new" element={<ProductCreate />} />
             <Route path="/seller/products/:id" element={<ProductWizard />} />
             <Route path="/seller/products/:id/stock" element={<StockPrice />} />
+            <Route path="/seller/orders" element={<SellerOrders />} />
             <Route path="/seller/chat" element={<ChatPage />} />
             <Route path="/seller/deliveries" element={<SellerDeliverySettings />} />
             <Route path="/seller/profile" element={<ProfilePage />} />
@@ -148,6 +162,8 @@ export default function App() {
             <Route path="/admin/shops/:sellerId" element={<AdminShopProducts />} />
             <Route path="/admin/delivery" element={<AdminDeliveries />} />
             <Route path="/admin/brand" element={<AdminBrands />} />
+            <Route path="/admin/orders" element={<AdminOrders />} />
+            <Route path="/admin/payments" element={<AdminPayments />} />
             <Route path="/admin/profile" element={<ProfilePage />} />
           </Route>
 

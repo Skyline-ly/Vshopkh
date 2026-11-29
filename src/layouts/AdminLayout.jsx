@@ -2,8 +2,10 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
   ClipboardCheck,
+  CreditCard,
   Folder,
   LayoutDashboard,
+  ShoppingBag,
   SlidersHorizontal,
   Store,
   Tags,
@@ -47,6 +49,16 @@ const NAV = [
   {
     title: "Operations",
     items: [
+      {
+        to: "/admin/orders",
+        label: "Orders",
+        icon: ShoppingBag,
+      },
+      {
+        to: "/admin/payments",
+        label: "Payments & Payouts",
+        icon: CreditCard,
+      },
       {
         to: "/admin/delivery",
         label: "Delivery Companies",

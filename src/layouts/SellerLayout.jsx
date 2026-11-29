@@ -9,6 +9,7 @@ const NAV = [
       { to: "/seller/dashboard", label: "Dashboard", end: true },
       { to: "/seller/products", label: "My Products", end: true },
       { to: "/seller/products/new", label: "New Product" },
+      { to: "/seller/orders", label: "Orders" },
       { to: "/seller/chat", label: "Messages" },
     ],
   },
@@ -20,7 +21,6 @@ const NAV = [
     ],
   },
 ];
-
 
 export default function SellerLayout() {
   const { user, logout } = useAuth();
