@@ -1,23 +1,46 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  ExternalLink,
+  LayoutDashboard,
+  Menu,
+  MessageCircle,
+  Package,
+  ShoppingBag,
+  Truck,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useAuth } from "../context/auth";
 import "../styles/layouts.css";
+import "../styles/adminTheme.css";
+import "../styles/sellerTheme.css";
 
 const NAV = [
   {
     title: "Store",
     items: [
-      { to: "/seller/dashboard", label: "Dashboard", end: true },
-      { to: "/seller/products", label: "My Products", end: true },
-      { to: "/seller/products/new", label: "New Product" },
-      { to: "/seller/orders", label: "Orders" },
-      { to: "/seller/chat", label: "Messages" },
+      {
+        to: "/seller/dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        end: true,
+      },
+      {
+        to: "/seller/products",
+        label: "My Products",
+        icon: Package,
+        end: true,
+      },
+      { to: "/seller/orders", label: "Orders", icon: ShoppingBag },
+      { to: "/seller/chat", label: "Messages", icon: MessageCircle },
     ],
   },
   {
     title: "Settings",
     items: [
-      { to: "/seller/deliveries", label: "Shipping" },
-      { to: "/seller/profile", label: "Profile" },
+      { to: "/seller/deliveries", label: "Shipping", icon: Truck },
+      { to: "/seller/profile", label: "Profile", icon: UserRound },
     ],
   },
 ];
@@ -25,15 +48,74 @@ const NAV = [
 export default function SellerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isSidebarOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsSidebarOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSidebarOpen]);
 
   const handleLogout = async () => {
+    setIsSidebarOpen(false);
     await logout();
     navigate("/login");
   };
 
   return (
-    <div className="seller-theme">
-      <aside className="seller-sidebar">
+    <div className="seller-theme admin-theme">
+      <header className="seller-topbar">
+        <button
+          type="button"
+          className="seller-menu-toggle"
+          aria-label={isSidebarOpen ? "Close seller menu" : "Open seller menu"}
+          aria-controls="seller-sidebar"
+          aria-expanded={isSidebarOpen}
+          onClick={() => setIsSidebarOpen((open) => !open)}
+        >
+          {isSidebarOpen ? (
+            <X size={19} aria-hidden="true" />
+          ) : (
+            <Menu size={19} aria-hidden="true" />
+          )}
+        </button>
+        <span className="seller-topbar-badge">SELLER</span>
+        <strong>Seller Studio</strong>
+      </header>
+
+      <button
+        type="button"
+        className={`seller-sidebar-backdrop${isSidebarOpen ? " is-visible" : ""}`}
+        aria-label="Close seller menu"
+        aria-hidden={!isSidebarOpen}
+        tabIndex={isSidebarOpen ? 0 : -1}
+        onClick={() => setIsSidebarOpen(false)}
+      />
+
+      <aside
+        id="seller-sidebar"
+        className={`seller-sidebar${isSidebarOpen ? " is-open" : ""}`}
+      >
+        <div className="seller-sidebar-header">
+          <div>
+            <span className="seller-badge">SELLER</span>
+            <h3>Seller Studio</h3>
+          </div>
+          <button
+            type="button"
+            className="seller-sidebar-close"
+            aria-label="Close seller menu"
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="seller-brand">
           <span className="seller-badge">SELLER</span>
           <h3>Seller Studio</h3>
@@ -49,10 +131,17 @@ export default function SellerLayout() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
+                  onClick={() => setIsSidebarOpen(false)}
                   className={({ isActive }) =>
                     isActive ? "seller-nav-link active" : "seller-nav-link"
                   }
                 >
+                  <item.icon
+                    className="seller-nav-icon"
+                    size={16}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   {item.label}
                 </NavLink>
               ))}
@@ -66,8 +155,15 @@ export default function SellerLayout() {
               className="seller-nav-link seller-nav-external"
               target="_blank"
               rel="noreferrer"
+              onClick={() => setIsSidebarOpen(false)}
             >
-              View shop ↗
+              <ExternalLink
+                className="seller-nav-icon"
+                size={16}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              View shop
             </a>
           </div>
         </nav>
@@ -81,7 +177,7 @@ export default function SellerLayout() {
         </button>
       </aside>
 
-      <main className="seller-content">
+      <main className="seller-content admin-content">
         <Outlet />
       </main>
     </div>

@@ -8,7 +8,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Moon, Search, Sun, UserRound } from "lucide-react";
+import { Menu, Moon, Search, Sun, UserRound, X } from "lucide-react";
 import { useAuth } from "../context/auth";
 import { getMyCart } from "../api/cart";
 import { getPublicProductTypes } from "../api/product";
@@ -24,6 +24,17 @@ export default function CustomerLayout() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const [theme, setTheme] = useState(
     () => localStorage.getItem("customer-theme") || "light"
@@ -206,7 +217,29 @@ export default function CustomerLayout() {
           <span>Our Store</span>
         </Link>
 
-        {/* Mobile menu button */}
+        <form
+          className="nav-search customer-search"
+          onSubmit={onSearchSubmit}
+        >
+          <Search
+            className="nav-search-icon"
+            size={17}
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            placeholder="Search products..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search products"
+          />
+          <button type="submit" className="nav-search-btn">
+            Search
+          </button>
+        </form>
+
+        {/* Phone and tablet menu button */}
         <button
           type="button"
           className={`customer-menu-toggle ${
@@ -223,11 +256,25 @@ export default function CustomerLayout() {
             setMobileMenuOpen((isOpen) => !isOpen)
           }
         >
-          <span
-            className="customer-menu-icon"
-            aria-hidden="true"
-          />
+          {mobileMenuOpen ? (
+            <X size={19} aria-hidden="true" />
+          ) : (
+            <Menu size={19} aria-hidden="true" />
+          )}
         </button>
+        <button
+          type="button"
+          className={`customer-menu-backdrop ${
+            mobileMenuOpen ? "is-open" : ""
+          }`}
+          aria-label="Close navigation menu"
+          aria-hidden={!mobileMenuOpen}
+          tabIndex={mobileMenuOpen ? 0 : -1}
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setMenuOpen(false);
+          }}
+        />
 
         {/* Navigation content */}
         <div
@@ -242,6 +289,21 @@ export default function CustomerLayout() {
             }
           }}
         >
+          <div className="customer-drawer-header">
+            <span className="customer-drawer-brand">Our Store</span>
+            <button
+              type="button"
+              className="customer-drawer-close"
+              aria-label="Close navigation menu"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setMenuOpen(false);
+              }}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
           {/* Browse and search */}
           <div className="nav-browse">
             <NavLink
@@ -285,36 +347,6 @@ export default function CustomerLayout() {
                 })),
               ]}
             />
-
-            {/* Search form */}
-            <form
-              className="nav-search"
-              onSubmit={onSearchSubmit}
-            >
-              <Search
-                className="nav-search-icon"
-                size={17}
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-
-              <input
-                type="search"
-                placeholder="Search products..."
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-                aria-label="Search products"
-              />
-
-              <button
-                type="submit"
-                className="nav-search-btn"
-              >
-                Search
-              </button>
-            </form>
           </div>
 
           {/* Customer navigation links */}
@@ -471,6 +503,7 @@ export default function CustomerLayout() {
                       <Link
                         to="/login"
                         role="menuitem"
+                        className="profile-dropdown-item"
                         onClick={() => setMenuOpen(false)}
                       >
                         Log in
@@ -479,6 +512,7 @@ export default function CustomerLayout() {
                       <Link
                         to="/register"
                         role="menuitem"
+                        className="profile-dropdown-item profile-dropdown-item-primary"
                         onClick={() => setMenuOpen(false)}
                       >
                         Create account
@@ -499,6 +533,7 @@ export default function CustomerLayout() {
                       <Link
                         to="/profile"
                         role="menuitem"
+                        className="profile-dropdown-item"
                         onClick={() => setMenuOpen(false)}
                       >
                         Profile &amp; addresses
@@ -507,6 +542,7 @@ export default function CustomerLayout() {
                       <button
                         type="button"
                         role="menuitem"
+                        className="profile-dropdown-item profile-dropdown-item-danger"
                         onClick={handleLogout}
                       >
                         Log out
