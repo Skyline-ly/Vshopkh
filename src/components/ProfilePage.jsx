@@ -13,6 +13,77 @@ const EMPTY_ADDR = {
   isDefault: false,
 };
 
+function SellerLocationForm({ application }) {
+  const qc = useQueryClient();
+  const [businessAddress, setBusinessAddress] = useState(
+    application.businessAddress || ""
+  );
+  const [businessProvince, setBusinessProvince] = useState(
+    application.businessProvince || ""
+  );
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const saveLocation = useMutation({
+    mutationFn: () =>
+      api
+        .patch("/user/me/seller-location", {
+          businessAddress,
+          businessProvince,
+        })
+        .then((response) => response.data),
+    onSuccess: (res) => {
+      setError("");
+      setMessage(res.message || "Shop location updated");
+      qc.invalidateQueries({ queryKey: ["my-seller-application"] });
+    },
+    onError: (err) => {
+      setMessage("");
+      setError(
+        err.response?.data?.message || "Failed to update shop location"
+      );
+    },
+  });
+
+  return (
+    <form
+      className="prof-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError("");
+        setMessage("");
+        saveLocation.mutate();
+      }}
+    >
+      <label>Shop Address *</label>
+      <input
+        value={businessAddress}
+        onChange={(event) => setBusinessAddress(event.target.value)}
+        placeholder="Street, village, or area"
+        required
+      />
+
+      <label>Province *</label>
+      <input
+        value={businessProvince}
+        onChange={(event) => setBusinessProvince(event.target.value)}
+        placeholder="e.g., Kandal"
+        required
+      />
+
+      <button
+        type="submit"
+        className="btn-prof-primary"
+        disabled={saveLocation.isPending}
+      >
+        {saveLocation.isPending ? "Saving…" : "Save Shop Location"}
+      </button>
+      {error && <div className="prof-error">{error}</div>}
+      {message && <p className="prof-ok">{message}</p>}
+    </form>
+  );
+}
+
 export default function ProfilePage() {
   const qc = useQueryClient();
 
@@ -23,10 +94,22 @@ export default function ProfilePage() {
 
   const user = data?.data;
 
+  const {
+    data: sellerApplicationRes,
+    isLoading: sellerApplicationLoading,
+    error: sellerApplicationError,
+  } = useQuery({
+    queryKey: ["my-seller-application"],
+    queryFn: () =>
+      api.get("/user/me/seller-application").then((response) => response.data),
+    enabled: user?.role === "seller",
+  });
+
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
   const [avatarFile, setAvatarFile] = useState(null);
   const [profileMsg, setProfileMsg] = useState("");
+  const [isAvatarPreviewOpen, setIsAvatarPreviewOpen] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -43,6 +126,19 @@ export default function ProfilePage() {
     setUsername(user.username || "");
     setPhone(user.phone || "");
   }, [user]);
+
+  useEffect(() => {
+    if (!isAvatarPreviewOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsAvatarPreviewOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isAvatarPreviewOpen]);
 
   const uploadAvatar = useMutation({
     mutationFn: () => {
@@ -151,11 +247,10 @@ export default function ProfilePage() {
   const isCustomer = user.role === "customer";
   const addresses = user.addresses || [];
 
-  const avatarSrc =
-    user.avatar?.url ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      user.username || "User"
-    )}&background=2563eb&color=fff`;
+  const fallbackAvatarSrc = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    user.username || "User"
+  )}&background=2563eb&color=fff`;
+  const avatarSrc = user.avatar?.url || fallbackAvatarSrc;
 
   return (
     <div className="prof-page">
@@ -167,11 +262,40 @@ export default function ProfilePage() {
 
       {errMsg && <div className="prof-error">{errMsg}</div>}
 
+      {isAvatarPreviewOpen && user.avatar?.url && (
+        <div
+          className="profile-photo-preview-backdrop"
+          onClick={() => setIsAvatarPreviewOpen(false)}
+        >
+          <section
+            className="profile-photo-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${user.username}'s profile photo`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="profile-photo-preview-close"
+              onClick={() => setIsAvatarPreviewOpen(false)}
+              aria-label="Close photo preview"
+            >
+              ×
+            </button>
+            <img src={avatarSrc} alt={`${user.username}'s profile`} />
+            <strong>{user.username}</strong>
+          </section>
+        </div>
+      )}
+
       <div
         className="prof-grid"
         style={
           !isCustomer
-            ? { gridTemplateColumns: "1fr", maxWidth: 560 }
+            ? {
+                gridTemplateColumns: "1fr",
+                maxWidth: user.role === "seller" ? 760 : 560,
+              }
             : undefined
         }
       >
@@ -191,6 +315,10 @@ export default function ProfilePage() {
               <img
                 src={avatarSrc}
                 alt={user.username}
+                onError={(event) => {
+                  event.currentTarget.onerror = null;
+                  event.currentTarget.src = fallbackAvatarSrc;
+                }}
                 style={{
                   width: 64,
                   height: 64,
@@ -205,6 +333,15 @@ export default function ProfilePage() {
                   accept="image/*"
                   onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
                 />
+                {user.avatar?.url && (
+                  <button
+                    type="button"
+                    className="btn-prof-primary profile-photo-view"
+                    onClick={() => setIsAvatarPreviewOpen(true)}
+                  >
+                    View photo
+                  </button>
+                )}
                 {avatarFile && (
                   <button
                     type="button"
@@ -260,6 +397,24 @@ export default function ProfilePage() {
               {profileMsg && <p className="prof-ok">{profileMsg}</p>}
             </form>
           </div>
+
+          {user.role === "seller" && (
+            <div className="prof-card">
+              <h3>Shop Address &amp; Province</h3>
+              {sellerApplicationLoading ? (
+                <p>Loading shop location…</p>
+              ) : sellerApplicationError ? (
+                <div className="prof-error">
+                  {sellerApplicationError.response?.data?.message ||
+                    "Could not load shop location"}
+                </div>
+              ) : (
+                sellerApplicationRes?.data && (
+                  <SellerLocationForm application={sellerApplicationRes.data} />
+                )
+              )}
+            </div>
+          )}
 
           <div className="prof-card">
             <h3>Change Password</h3>
@@ -383,33 +538,24 @@ export default function ProfilePage() {
                   required
                 />
 
-                <label>City / District *</label>
-                <input
-                  value={addrForm.city}
-                  onChange={(e) =>
-                    setAddrForm({ ...addrForm, city: e.target.value })
-                  }
-                  placeholder="e.g., Battambang"
-                  required
-                />
-
-                <label>Street / House No. *</label>
+                <label>Address *</label>
                 <input
                   value={addrForm.street}
                   onChange={(e) =>
                     setAddrForm({ ...addrForm, street: e.target.value })
                   }
-                  placeholder="Street, village, commune..."
+                  placeholder="House number, street, village..."
                   required
                 />
 
-                <label>Province (Optional)</label>
+                <label>Province *</label>
                 <input
                   value={addrForm.province}
                   onChange={(e) =>
                     setAddrForm({ ...addrForm, province: e.target.value })
                   }
                   placeholder="e.g., Battambang"
+                  required
                 />
 
                 <label className="checkbox-label">
@@ -462,7 +608,7 @@ export default function ProfilePage() {
                       {addr.recipientName} · {addr.phone}
                     </p>
                     <p>
-                      {addr.street}, {addr.city}
+                      {addr.street}
                       {addr.province ? `, ${addr.province}` : ""}
                     </p>
                     <div className="addr-item-actions">
