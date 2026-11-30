@@ -623,6 +623,97 @@
   color: #15803d;
 }
 
+.profile-avatar-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.profile-avatar-image {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 auto;
+  border: 2px solid var(--customer-border, #334155);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-avatar-controls {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 220px;
+  gap: 9px;
+}
+
+.profile-avatar-upload {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  color: var(--customer-text, #e2e8f0);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.profile-avatar-upload:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--customer-accent, #2563eb) 25%, transparent);
+  outline-offset: 1px;
+}
+
+.profile-avatar-upload__button {
+  display: inline-flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--customer-accent, #2563eb);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.profile-avatar-upload:hover .profile-avatar-upload__button {
+  background: var(--customer-accent-hover, #1d4ed8);
+}
+
+.profile-avatar-upload__filename {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--customer-muted, #94a3b8);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-avatar-upload__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.profile-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.profile-avatar-actions .profile-photo-view {
+  margin-left: 0;
+}
+
 .profile-photo-view {
   margin-left: 8px;
 }
@@ -1202,16 +1293,6 @@
   border-radius: 999px;
 }
 
-.become-seller-pill {
-  background: #ecfdf5;
-  color: #047857;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 999px;
-}
-
 .status-pill-pending {
   background: #fff7ed;
   color: #c2410c;
@@ -1551,7 +1632,7 @@
   font-size: 13px;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
   .customer-navbar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1770,7 +1851,6 @@
   }
 
   .customer-links > .cust-link,
-  .customer-links > .become-seller-pill,
   .customer-links > .status-pill-pending,
   .customer-links > .customer-theme-toggle,
   .customer-links > .profile-menu-wrap {

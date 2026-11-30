@@ -157,7 +157,6 @@
   margin: 0;
 }
 
-/* Swatches Gallery */
 .pr-gallery {
   display: flex;
   gap: 12px;
@@ -195,7 +194,6 @@
   font-weight: 600;
 }
 
-/* Variants Table */
 .pr-table-wrap {
   background: #0f172a;
   border: 1px solid #334155;
@@ -266,7 +264,6 @@
   padding: 20px;
 }
 
-/* Moderation Decision Card */
 .pr-decision-card {
   margin-top: 22px;
   background: #1e293b;
@@ -338,7 +335,6 @@
   background: #047857;
 }
 
-/* Lightbox */
 .pr-lightbox {
   position: fixed;
   inset: 0;

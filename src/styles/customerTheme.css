@@ -35,6 +35,26 @@
   background: var(--customer-border);
 }
 
+.customer-theme .customer-menu-toggle {
+  border-color: var(--customer-border);
+  background: var(--customer-surface);
+  color: var(--customer-text);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.customer-theme .customer-menu-toggle svg {
+  color: inherit;
+  stroke: currentColor;
+}
+
+.customer-theme .customer-menu-toggle:hover,
+.customer-theme .customer-menu-toggle.is-open {
+  background: var(--customer-surface-muted);
+}
+
 .customer-theme :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   select,
@@ -499,6 +519,10 @@
 .customer-theme--dark .profile-dropdown {
   border-color: var(--customer-border);
   background: var(--customer-surface);
+  color: var(--customer-text);
+}
+
+.customer-theme--dark .customer-menu-toggle {
   color: var(--customer-text);
 }
 

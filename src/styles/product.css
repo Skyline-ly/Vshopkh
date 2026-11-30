@@ -150,6 +150,14 @@
   color: #1d4ed8;
 }
 
+.pd-pill:disabled {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  color: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .pd-swatch {
   width: 72px;
   border: 2px solid #e2e8f0;
@@ -164,6 +172,15 @@
 .pd-swatch.active {
   border-color: #2563eb;
   box-shadow: 0 0 0 1px #2563eb;
+}
+
+.pd-swatch:disabled {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  box-shadow: none;
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 .pd-swatch img {
@@ -413,9 +430,64 @@
 }
 
 .catalog-results-bar {
-  margin-bottom: 12px;
+  margin-bottom: 0;
   color: #64748b;
   font-size: 14px;
+}
+
+.catalog-heading {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.catalog-type-heading p {
+  margin: 0 0 4px;
+  color: var(--customer-muted, #64748b);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.catalog-type-heading h1 {
+  margin: 0;
+  color: var(--customer-text, #111827);
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.2;
+}
+
+.catalog-filter-button {
+  display: inline-flex;
+  min-width: 130px;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: var(--customer-surface, #fff);
+  color: var(--customer-text, #1f2937);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.catalog-filter-button:hover {
+  background: var(--customer-surface-muted, #f8fafc);
+}
+
+.catalog-filter-button:active {
+  transform: translateY(1px);
+}
+
+.catalog-filter-button:focus-visible {
+  outline: 3px solid var(--customer-accent, #2563eb);
+  outline-offset: 3px;
 }
 
 .catalog-grid {
@@ -564,6 +636,13 @@
     max-width: none;
   }
 }
+
+@media (max-width: 600px) {
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
 .filter-modal-backdrop {
   position: fixed;
   top: 0;
@@ -573,9 +652,10 @@
   z-index: 100;
   background: rgba(2, 6, 23, 0.45);
   backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
   animation: fadeIn 0.2s ease;
 }
 
@@ -585,24 +665,38 @@
 }
 
 .filter-modal {
-  width: 100%;
-  max-width: 520px;
-  max-height: 85vh;
-  margin: 0 auto;
+  width: min(440px, 100vw);
+  max-width: 440px;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  margin: 0;
   background: var(--customer-surface, #fff);
   border: 1px solid var(--customer-border, #e2e8f0);
-  border-radius: 16px;
+  border-radius: 16px 0 0 16px;
   box-shadow: 0 24px 48px rgba(2, 6, 23, 0.25);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.25s ease-out;
+  animation: slideInRight 0.25s ease-out;
 }
 
-@keyframes slideUp {
+@keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInBottom {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
   }
   to {
     opacity: 1;
@@ -656,9 +750,13 @@
   padding: 20px 24px 24px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 16px;
   overflow-y: auto;
-  max-height: calc(85vh - 140px);
+  min-height: 0;
+  max-height: none;
+  flex: 1;
 }
 
 .filter-field {
@@ -764,13 +862,24 @@
     grid-template-columns: 1fr;
   }
 
-  .filter-modal {
-    max-height: 90vh;
-    margin: 0 12px;
+  .filter-modal-backdrop {
+    align-items: flex-end;
+  }
+
+  .customer-theme .catalog-page .filter-modal {
+    width: 100%;
+    max-width: 100%;
+    height: 50vh;
+    height: 50dvh;
+    max-height: 50vh;
+    max-height: 50dvh;
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    animation: slideInBottom 0.25s ease-out;
   }
 
   .filter-modal-body {
-    max-height: calc(90vh - 140px);
+    max-height: none;
   }
 }
 

@@ -213,7 +213,6 @@
   text-align: left;
 }
 
-/* ==================== BRAND & SPECIFICATIONS ==================== */
 
 .brand-pill {
   display: inline-block;
@@ -304,7 +303,6 @@
   margin-bottom: 10px;
 }
 
-/* ==================== CATALOG GRID & CARDS ==================== */
 
 .catalog-grid {
   display: grid;
@@ -484,7 +482,8 @@
   }
 
   .catalog-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .catalog-pagination {
