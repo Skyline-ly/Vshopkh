@@ -1,14 +1,18 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
+import { ArrowLeft, Search, Send } from "lucide-react";
 import { useAuth } from "../context/auth";
+
 import {
   startConversation,
   getMyConversations,
   getConversationMessages,
   sendChatMessage,
 } from "../api/chat";
+
 import "../styles/chat.css";
 
 const SOCKET_URL =
@@ -23,170 +27,335 @@ export default function ChatPage() {
   const [activeId, setActiveId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [search, setSearch] = useState("");
   const [sending, setSending] = useState(false);
 
   const socketRef = useRef(null);
-  const bottomRef = useRef(null);
+  const messagesRef = useRef(null);
 
   const sellerIdParam = searchParams.get("sellerId");
   const productIdParam = searchParams.get("productId");
 
-  const { data: convosRes, isLoading: convosLoading } = useQuery({
+  // Fetch conversations
+  const {
+    data: convosRes,
+    isLoading: convosLoading,
+  } = useQuery({
     queryKey: ["chat-conversations"],
     queryFn: getMyConversations,
   });
 
   const conversations = convosRes?.data || [];
 
-  // 1. Connect Socket.IO once
+  // Socket connection
   useEffect(() => {
-    const socket = io(SOCKET_URL, { withCredentials: true });
+    const socket = io(SOCKET_URL, {
+      withCredentials: true,
+    });
+
     socketRef.current = socket;
 
     socket.on("new_message", (incoming) => {
       setMessages((prev) =>
-        prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
+        prev.some((m) => m._id === incoming._id)
+          ? prev
+          : [...prev, incoming]
       );
-      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+
+      qc.invalidateQueries({
+        queryKey: ["chat-conversations"],
+      });
     });
 
     return () => {
       socket.disconnect();
+      socketRef.current = null;
     };
   }, [qc]);
 
-  // 2. If customer navigated from ProductDetail (?sellerId=...), open/create thread
+  // Start conversation from product page
   useEffect(() => {
     if (!sellerIdParam || user?.role !== "customer") return;
 
-    startConversation(sellerIdParam, productIdParam)
-      .then((res) => {
-        if (res?.data?._id) {
-          setActiveId(res.data._id);
-          qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-          setSearchParams({}, { replace: true });
-        }
-      })
-      .catch(() => {});
-  }, [sellerIdParam, productIdParam, user?.role, qc, setSearchParams]);
+    let cancelled = false;
 
-  // 3. Default to first conversation if none selected
+    const createConversation = async () => {
+      try {
+        const res = await startConversation(
+          sellerIdParam,
+          productIdParam
+        );
+
+        if (cancelled || !res?.data?._id) return;
+
+        setActiveId(res.data._id);
+
+        qc.invalidateQueries({
+          queryKey: ["chat-conversations"],
+        });
+
+        setSearchParams({}, { replace: true });
+      } catch (error) {
+        console.error("Unable to start conversation:", error);
+      }
+    };
+
+    createConversation();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    sellerIdParam,
+    productIdParam,
+    user?.role,
+    qc,
+    setSearchParams,
+  ]);
+
+  // Load messages when a conversation is selected
   useEffect(() => {
-    if (!activeId && conversations.length > 0 && !sellerIdParam) {
-      setActiveId(conversations[0]._id);
+    if (!activeId) {
+      setMessages([]);
+      return;
     }
-  }, [conversations, activeId, sellerIdParam]);
 
-  // 4. Load message history & join Socket.IO room when activeId changes
-  useEffect(() => {
-    if (!activeId) return;
+    let cancelled = false;
 
-    getConversationMessages(activeId)
-      .then((res) => {
-        setMessages(res?.data || []);
-        qc.invalidateQueries({ queryKey: ["chat-conversations"] });
-      })
-      .catch(() => {});
+    const loadMessages = async () => {
+      try {
+        const res = await getConversationMessages(activeId);
+
+        if (!cancelled) {
+          setMessages(res?.data || []);
+
+          qc.invalidateQueries({
+            queryKey: ["chat-conversations"],
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Unable to load messages:", error);
+        }
+      }
+    };
+
+    loadMessages();
 
     const socket = socketRef.current;
+
     socket?.emit("join_conversation", activeId);
 
     return () => {
+      cancelled = true;
       socket?.emit("leave_conversation", activeId);
     };
   }, [activeId, qc]);
 
-  // 5. Auto-scroll to newest message
+  // Scroll to latest message
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = messagesRef.current;
+
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    }
   }, [messages]);
 
+  // Send message
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!text.trim() || !activeId || sending) return;
+
+    const messageText = text.trim();
+
+    if (!messageText || !activeId || sending) return;
 
     try {
       setSending(true);
-      const res = await sendChatMessage(activeId, text.trim());
+
+      const res = await sendChatMessage(activeId, messageText);
+
       if (res?.data) {
         setMessages((prev) =>
-          prev.some((m) => m._id === res.data._id) ? prev : [...prev, res.data]
+          prev.some((m) => m._id === res.data._id)
+            ? prev
+            : [...prev, res.data]
         );
       }
+
       setText("");
-      qc.invalidateQueries({ queryKey: ["chat-conversations"] });
+
+      qc.invalidateQueries({
+        queryKey: ["chat-conversations"],
+      });
+    } catch (error) {
+      console.error("Unable to send message:", error);
     } finally {
       setSending(false);
     }
   };
 
-  const activeConvo = conversations.find((c) => c._id === activeId);
+  // Return to account list
+  const handleBack = () => {
+    setActiveId(null);
+    setMessages([]);
+    setText("");
+  };
+
+  // Current conversation
+  const activeConvo = conversations.find(
+    (c) => c._id === activeId
+  );
+
   const myId = String(user?._id || user?.id || "");
+
+  // Search conversations
+  const filteredConversations = conversations.filter((c) => {
+    const other =
+      user?.role === "seller" ? c.customer : c.seller;
+
+    return (other?.username || "User")
+      .toLowerCase()
+      .includes(search.toLowerCase());
+  });
 
   return (
     <div className="chat-shell">
-      {/* Left Sidebar: Conversations */}
-      <aside className="chat-sidebar">
-        <div className="chat-sidebar-header">
-          <h3>Messages</h3>
-        </div>
 
-        {convosLoading ? (
-          <p className="chat-muted">Loading chats…</p>
-        ) : conversations.length === 0 ? (
-          <p className="chat-muted">
-            {user?.role === "seller"
-              ? "No customer messages yet."
-              : "Click 'Chat with Seller' on any product to start messaging."}
-          </p>
-        ) : (
+      {/* ACCOUNT LIST SCREEN */}
+      {!activeId && (
+        <section className="chat-inbox">
+
+          <div className="chat-inbox-header">
+            <h2>Messages</h2>
+            <p>Your customer conversations</p>
+
+            <div className="chat-search">
+              <Search size={19} />
+
+              <input
+                type="text"
+                placeholder="Search conversations..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="chat-convo-list">
-            {conversations.map((c) => {
-              const other =
-                user?.role === "seller" ? c.customer : c.seller;
-              const unread =
-                user?.role === "seller" ? c.sellerUnread : c.customerUnread;
 
-              return (
-                <button
-                  key={c._id}
-                  type="button"
-                  className={`chat-convo-item ${
-                    activeId === c._id ? "active" : ""
-                  }`}
-                  onClick={() => setActiveId(c._id)}
-                >
-                  <div className="chat-convo-top">
-                    <strong>{other?.username || "User"}</strong>
-                    {unread > 0 && (
-                      <span className="chat-unread-badge">{unread}</span>
-                    )}
-                  </div>
-                  <div className="chat-convo-preview">
-                    {c.lastMessage || "No messages yet"}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </aside>
+            {convosLoading ? (
+              <p className="chat-muted">
+                Loading conversations...
+              </p>
+            ) : filteredConversations.length === 0 ? (
+              <div className="chat-empty-list">
+                <div className="chat-empty-icon">
+                  <Search size={28} />
+                </div>
 
-      {/* Right Pane: Active Thread */}
-      <section className="chat-main">
-        {!activeConvo ? (
-          <div className="chat-empty">
-            Select a conversation to start chatting
+                <h3>
+                  {search
+                    ? "No conversations found"
+                    : "No messages yet"}
+                </h3>
+
+                <p>
+                  {search
+                    ? "Try searching with another name."
+                    : user?.role === "seller"
+                    ? "Customer messages will appear here."
+                    : "Start a conversation with a seller from a product page."}
+                </p>
+              </div>
+            ) : (
+              filteredConversations.map((c) => {
+                const other =
+                  user?.role === "seller"
+                    ? c.customer
+                    : c.seller;
+
+                const unread =
+                  user?.role === "seller"
+                    ? c.sellerUnread
+                    : c.customerUnread;
+
+                const username = other?.username || "User";
+
+                return (
+                  <button
+                    key={c._id}
+                    type="button"
+                    className="chat-convo-item"
+                    onClick={() => {
+                      setMessages([]);
+                      setActiveId(c._id);
+                    }}
+                  >
+                    <div className="chat-convo-avatar">
+                      {username.charAt(0).toUpperCase()}
+                    </div>
+
+                    <div className="chat-convo-content">
+                      <div className="chat-convo-top">
+                        <strong>{username}</strong>
+
+                        {unread > 0 && (
+                          <span className="chat-unread-badge">
+                            {unread}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="chat-convo-preview">
+                        {c.lastMessage || "No messages yet"}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+
           </div>
-        ) : (
-          <>
+        </section>
+      )}
+
+      {/* CHAT SCREEN */}
+      {activeId && (
+        activeConvo ? (
+          <section className="chat-window">
+
+            {/* Chat header */}
             <header className="chat-main-header">
-              <div>
+              <button
+                type="button"
+                className="chat-back-button"
+                onClick={handleBack}
+                aria-label="Back to conversations"
+              >
+                <ArrowLeft size={21} />
+              </button>
+
+              <div className="chat-header-avatar">
+                {(user?.role === "seller"
+                  ? activeConvo.customer?.username
+                  : activeConvo.seller?.username
+                )?.charAt(0).toUpperCase() || "U"}
+              </div>
+
+              <div className="chat-main-title">
                 <strong>
                   {user?.role === "seller"
                     ? activeConvo.customer?.username
                     : activeConvo.seller?.username}
                 </strong>
+
+                <span className="chat-conversation-role">
+                  Customer conversation
+                </span>
+
                 {activeConvo.product?.name && (
                   <span className="chat-product-tag">
                     Re: {activeConvo.product.name}
@@ -195,44 +364,71 @@ export default function ChatPage() {
               </div>
             </header>
 
-            <div className="chat-messages">
+            {/* Messages */}
+            <div
+              className="chat-messages"
+              ref={messagesRef}
+            >
               {messages.map((m) => {
                 const isMine =
                   String(m.sender?._id || m.sender) === myId;
+
                 return (
                   <div
                     key={m._id}
-                    className={`chat-bubble-row ${isMine ? "mine" : "theirs"}`}
+                    className={`chat-bubble-row ${
+                      isMine ? "mine" : "theirs"
+                    }`}
                   >
                     <div className="chat-bubble">
-                      <div className="chat-bubble-text">{m.text}</div>
+                      <div className="chat-bubble-text">
+                        {m.text}
+                      </div>
+
                       <div className="chat-bubble-time">
-                        {new Date(m.createdAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {new Date(m.createdAt).toLocaleTimeString(
+                          [],
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
                       </div>
                     </div>
                   </div>
                 );
               })}
-              <div ref={bottomRef} />
             </div>
 
-            <form className="chat-input-bar" onSubmit={handleSend}>
+            {/* Message input */}
+            <form
+              className="chat-input-bar"
+              onSubmit={handleSend}
+            >
               <input
                 type="text"
-                placeholder="Type a message…"
+                placeholder="Type a message..."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-              <button type="submit" disabled={sending || !text.trim()}>
-                {sending ? "Sending…" : "Send"}
+
+              <button
+                type="submit"
+                disabled={sending || !text.trim()}
+                aria-label="Send message"
+              >
+                <Send size={19} />
               </button>
             </form>
-          </>
-        )}
-      </section>
+
+          </section>
+        ) : (
+          <div className="chat-loading">
+            Loading conversation...
+          </div>
+        )
+      )}
+
     </div>
   );
 }

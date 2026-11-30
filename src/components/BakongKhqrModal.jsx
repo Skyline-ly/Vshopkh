@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { checkKhqrPayment } from "../api/order";
-
 export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
   const [statusMsg, setStatusMsg] = useState(
     "Scan with Bakong or any KHQR bank app"
   );
   const [secondsLeft, setSecondsLeft] = useState(300);
-
+  const [paymentResult, setPaymentResult] = useState(null);
+  const onSuccessRef = useRef(onSuccess);
   const orderId = orderData?.orderId;
   const qrCode = orderData?.qrCode;
   const totalAmount = orderData?.totalAmount;
   const qrExpiration = orderData?.qrExpiration;
 
-  // 1. Live countdown timer based on qrExpiration
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
   useEffect(() => {
     if (!qrExpiration) return;
 
@@ -30,7 +33,6 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
     return () => clearInterval(timer);
   }, [qrExpiration]);
 
-  // 2. Poll GET /api/payment/khqr/:orderId/check every 3 seconds
   useEffect(() => {
     if (!orderId) return;
 
@@ -43,8 +45,8 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
           res?.data?.status === "Paid"
         ) {
           clearInterval(interval);
-          setStatusMsg("Payment completed!");
-          onSuccess?.(res.data);
+          setStatusMsg("Payment successfully");
+          setPaymentResult(res.data);
         }
       } catch (err) {
         const status = err.response?.status;
@@ -65,7 +67,17 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
     }, 3000);
 
     return () => clearInterval(interval);
-  }, [orderId, onSuccess]);
+  }, [orderId]);
+
+  useEffect(() => {
+    if (!paymentResult) return undefined;
+
+    const closeTimer = setTimeout(() => {
+      onSuccessRef.current?.(paymentResult);
+    }, 1600);
+
+    return () => clearTimeout(closeTimer);
+  }, [paymentResult]);
 
   if (!orderData) return null;
 
@@ -98,7 +110,7 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
       >
         <div
           style={{
-            background: "#e11d48",
+            background: paymentResult ? "#059669" : "#e11d48",
             color: "#ffffff",
             fontWeight: 800,
             padding: "8px 12px",
@@ -107,7 +119,7 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
             letterSpacing: "0.05em",
           }}
         >
-          KHQR PAYMENT
+          {paymentResult ? "PAYMENT SUCCESSFUL" : "KHQR PAYMENT"}
         </div>
 
         <div style={{ fontSize: 26, fontWeight: 800, marginBottom: 6 }}>
@@ -121,7 +133,44 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
           </strong>
         </div>
 
-        {qrCode && secondsLeft > 0 ? (
+        {paymentResult ? (
+          <div
+            role="status"
+            style={{
+              display: "grid",
+              placeItems: "center",
+              minHeight: 220,
+              marginBottom: 14,
+              borderRadius: 12,
+              border: "1px solid #a7f3d0",
+              background: "#ecfdf5",
+              color: "#047857",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "grid",
+                  width: 76,
+                  height: 76,
+                  margin: "0 auto 14px",
+                  placeItems: "center",
+                  borderRadius: "50%",
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontSize: 42,
+                  fontWeight: 800,
+                }}
+                aria-hidden="true"
+              >
+                ✓
+              </div>
+              <strong style={{ display: "block", fontSize: 20 }}>
+                Payment successfully
+              </strong>
+            </div>
+          </div>
+        ) : qrCode && secondsLeft > 0 ? (
           <div
             style={{
               display: "inline-block",
@@ -161,35 +210,48 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
         </p>
 
         <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={async () => {
-              try {
-                const res = await checkKhqrPayment(orderId);
-                if (
-                  res?.paymentStatus === "paid" ||
-                  res?.data?.paidAt ||
-                  res?.data?.status === "Paid"
-                ) {
-                  onSuccess?.(res.data);
-                } else {
-                  setStatusMsg("Payment not received yet — scan KHQR first.");
-                }
-              } catch (err) {
-                setStatusMsg(
-                  err.response?.data?.message ||
-                    "Payment not received yet — scan KHQR first."
-                );
-              }
-            }}
-          >
-            Check Payment Now
-          </button>
+          {paymentResult ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onSuccessRef.current?.(paymentResult)}
+            >
+              View Orders
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  try {
+                    const res = await checkKhqrPayment(orderId);
+                    if (
+                      res?.paymentStatus === "paid" ||
+                      res?.data?.paidAt ||
+                      res?.data?.status === "Paid"
+                    ) {
+                      setStatusMsg("Payment successfully");
+                      setPaymentResult(res.data);
+                    } else {
+                      setStatusMsg("Payment not received yet — scan KHQR first.");
+                    }
+                  } catch (err) {
+                    setStatusMsg(
+                      err.response?.data?.message ||
+                        "Payment not received yet — scan KHQR first."
+                    );
+                  }
+                }}
+              >
+                Check Payment Now
+              </button>
 
-          <button type="button" className="btn" onClick={onClose}>
-            Pay Later
-          </button>
+              <button type="button" className="btn" onClick={onClose}>
+                Pay Later
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

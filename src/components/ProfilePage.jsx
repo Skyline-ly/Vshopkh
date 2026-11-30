@@ -299,19 +299,12 @@ export default function ProfilePage() {
             : undefined
         }
       >
-        {/* Left: Avatar, Personal Info & Password */}
+
         <div style={{ display: "grid", gap: 18, alignContent: "start" }}>
           <div className="prof-card">
             <h3>Profile Photo &amp; Personal Details</h3>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                marginBottom: 16,
-              }}
-            >
+            <div className="profile-avatar-section">
               <img
                 src={avatarSrc}
                 alt={user.username}
@@ -319,39 +312,51 @@ export default function ProfilePage() {
                   event.currentTarget.onerror = null;
                   event.currentTarget.src = fallbackAvatarSrc;
                 }}
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                  border: "2px solid #e2e8f0",
-                }}
+                className="profile-avatar-image"
               />
-              <div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
-                />
-                {user.avatar?.url && (
-                  <button
-                    type="button"
-                    className="btn-prof-primary profile-photo-view"
-                    onClick={() => setIsAvatarPreviewOpen(true)}
-                  >
-                    View photo
-                  </button>
-                )}
-                {avatarFile && (
-                  <button
-                    type="button"
-                    className="btn-prof-primary"
-                    style={{ marginTop: 8 }}
-                    disabled={uploadAvatar.isPending}
-                    onClick={() => uploadAvatar.mutate()}
-                  >
-                    {uploadAvatar.isPending ? "Uploading…" : "Save Photo"}
-                  </button>
+              <div className="profile-avatar-controls">
+                <label
+                  className="profile-avatar-upload"
+                  htmlFor="profile-avatar-input"
+                >
+                  <span className="profile-avatar-upload__button">
+                    {avatarFile ? "Change photo" : "Choose photo"}
+                  </span>
+                  {avatarFile && (
+                    <span className="profile-avatar-upload__filename">
+                      {avatarFile.name}
+                    </span>
+                  )}
+                  <input
+                    id="profile-avatar-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                    className="profile-avatar-upload__input"
+                  />
+                </label>
+                {(user.avatar?.url || avatarFile) && (
+                  <div className="profile-avatar-actions">
+                    {user.avatar?.url && (
+                      <button
+                        type="button"
+                        className="btn-prof-primary profile-photo-view"
+                        onClick={() => setIsAvatarPreviewOpen(true)}
+                      >
+                        View photo
+                      </button>
+                    )}
+                    {avatarFile && (
+                      <button
+                        type="button"
+                        className="btn-prof-primary profile-photo-save"
+                        disabled={uploadAvatar.isPending}
+                        onClick={() => uploadAvatar.mutate()}
+                      >
+                        {uploadAvatar.isPending ? "Uploading…" : "Save Photo"}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -372,13 +377,6 @@ export default function ProfilePage() {
 
               <label>Email</label>
               <input value={user.email} disabled />
-
-              <label>Role</label>
-              <input
-                value={user.role?.toUpperCase() || ""}
-                disabled
-                style={{ textTransform: "uppercase" }}
-              />
 
               <label>Phone Number</label>
               <input
@@ -467,7 +465,7 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Right: Addresses (customers only) */}
+
         {isCustomer && (
           <div className="prof-card">
             <div className="prof-card-head">
