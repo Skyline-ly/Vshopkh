@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -16,72 +15,59 @@ import NavDropdown from "../components/NavDropdown";
 import api from "../api/axios";
 import "../styles/layouts.css";
 import "../styles/customerTheme.css";
-
 export default function CustomerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
-
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setMobileMenuOpen(false);
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
-
   const [theme, setTheme] = useState(
     () => localStorage.getItem("customer-theme") || "light"
   );
-
   const dropdownRef = useRef(null);
-
-  // Save customer theme
   useEffect(() => {
     localStorage.setItem("customer-theme", theme);
   }, [theme]);
-
-  // Search filters
   const [search, setSearch] = useState(
     searchParams.get("search") || ""
   );
-
   const [category, setCategory] = useState(
     searchParams.get("category") || ""
   );
-
   const [productType, setProductType] = useState(
     searchParams.get("productType") || ""
   );
 
-  // Sync filters with URL changes
+
   useEffect(() => {
     setSearch(searchParams.get("search") || "");
     setCategory(searchParams.get("category") || "");
     setProductType(searchParams.get("productType") || "");
   }, [searchParams]);
 
-  // Cart
+
   const { data: cartRes } = useQuery({
     queryKey: ["cart"],
     queryFn: getMyCart,
     enabled: user?.role === "customer",
   });
 
-  // Customer profile
+
   const { data: profileRes } = useQuery({
     queryKey: ["my-profile"],
     queryFn: () => api.get("/user/me").then((res) => res.data),
     enabled: Boolean(user),
   });
 
-  // Categories
+
   const { data: categories = [] } = useQuery({
     queryKey: ["public-categories"],
     queryFn: () =>
@@ -95,7 +81,7 @@ export default function CustomerLayout() {
         .then((res) => res.data.data || []),
   });
 
-  // Product types
+
   const { data: typesRes } = useQuery({
     queryKey: ["public-product-types"],
     queryFn: getPublicProductTypes,
@@ -111,7 +97,6 @@ export default function CustomerLayout() {
   const profile = profileRes?.data || user;
   const cartCount = cartRes?.data?.totalItems || 0;
 
-  // Close profile dropdown when clicking outside
   useEffect(() => {
     const handlePointerDown = (event) => {
       if (
@@ -132,7 +117,6 @@ export default function CustomerLayout() {
     };
   }, []);
 
-  // Navigate to shop with filters
   const goShop = (next) => {
     setMobileMenuOpen(false);
 
@@ -158,7 +142,6 @@ export default function CustomerLayout() {
     });
   };
 
-  // Search submit
   const onSearchSubmit = (event) => {
     event.preventDefault();
 
@@ -169,7 +152,6 @@ export default function CustomerLayout() {
     });
   };
 
-  // Category change
   const onCategoryChange = (value) => {
     setCategory(value);
     setProductType("");
@@ -181,7 +163,6 @@ export default function CustomerLayout() {
     });
   };
 
-  // Product type change
   const onProductTypeChange = (value) => {
     setProductType(value);
 
@@ -192,7 +173,6 @@ export default function CustomerLayout() {
     });
   };
 
-  // Logout
   const handleLogout = async () => {
     setMenuOpen(false);
     setMobileMenuOpen(false);
@@ -212,7 +192,6 @@ export default function CustomerLayout() {
       }`}
     >
       <header className="customer-navbar">
-        {/* Logo */}
         <Link to="/" className="customer-logo">
           <span>Our Store</span>
         </Link>
@@ -239,7 +218,6 @@ export default function CustomerLayout() {
           </button>
         </form>
 
-        {/* Phone and tablet menu button */}
         <button
           type="button"
           className={`customer-menu-toggle ${
@@ -276,7 +254,6 @@ export default function CustomerLayout() {
           }}
         />
 
-        {/* Navigation content */}
         <div
           id="customer-navigation"
           className={`customer-nav-content ${
@@ -304,8 +281,17 @@ export default function CustomerLayout() {
             </button>
           </div>
 
-          {/* Browse and search */}
           <div className="nav-browse">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                isActive ? "cust-link active" : "cust-link"
+              }
+            >
+              Home
+            </NavLink>
+
             <NavLink
               to="/shop"
               className={({ isActive }) =>
@@ -349,12 +335,10 @@ export default function CustomerLayout() {
             />
           </div>
 
-          {/* Customer navigation links */}
           <nav
             className="customer-links"
             aria-label="Main"
           >
-            {/* Theme toggle */}
             <button
               type="button"
               className="customer-theme-toggle"
@@ -385,12 +369,9 @@ export default function CustomerLayout() {
                 />
               )}
 
-              <span>
-                {theme === "dark" ? "Light Mode" : "Dark Mode"}
-              </span>
+
             </button>
 
-            {/* Customer links */}
             {user?.role === "customer" && (
               <>
                 <NavLink
@@ -426,15 +407,6 @@ export default function CustomerLayout() {
                   Messages
                 </NavLink>
 
-                {user.sellerStatus === "none" && (
-                  <Link
-                    to="/become-seller"
-                    className="become-seller-pill"
-                  >
-                    Become a Seller
-                  </Link>
-                )}
-
                 {user.sellerStatus === "pending" && (
                   <Link
                     to="/become-seller"
@@ -446,7 +418,6 @@ export default function CustomerLayout() {
               </>
             )}
 
-            {/* Seller link */}
             {user?.role === "seller" && (
               <Link
                 to="/seller/dashboard"
@@ -456,7 +427,6 @@ export default function CustomerLayout() {
               </Link>
             )}
 
-            {/* Admin link */}
             {user?.role === "admin" && (
               <Link
                 to="/admin/dashboard"
@@ -466,7 +436,6 @@ export default function CustomerLayout() {
               </Link>
             )}
 
-            {/* Profile dropdown */}
             <div
               className="profile-menu-wrap"
               ref={dropdownRef}
@@ -539,6 +508,20 @@ export default function CustomerLayout() {
                         Profile &amp; addresses
                       </Link>
 
+                      {user.role === "customer" &&
+                        ["none", "rejected"].includes(
+                          user.sellerStatus
+                        ) && (
+                          <Link
+                            to="/become-seller"
+                            role="menuitem"
+                            className="profile-dropdown-item profile-dropdown-item-primary"
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            Become a Seller
+                          </Link>
+                        )}
+
                       <button
                         type="button"
                         role="menuitem"
@@ -556,7 +539,6 @@ export default function CustomerLayout() {
         </div>
       </header>
 
-      {/* Nested customer pages */}
       <Outlet />
     </div>
   );

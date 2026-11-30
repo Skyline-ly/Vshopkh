@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  ExternalLink,
   LayoutDashboard,
   Menu,
   MessageCircle,
@@ -47,8 +46,11 @@ const NAV = [
 
 export default function SellerLayout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const isProductsListPage = location.pathname === "/seller/products";
+  const isOrdersListPage = location.pathname === "/seller/orders";
 
   useEffect(() => {
     if (!isSidebarOpen) return undefined;
@@ -68,7 +70,12 @@ export default function SellerLayout() {
   };
 
   return (
-    <div className="seller-theme admin-theme">
+    <div
+      className={`seller-theme admin-theme${
+        isProductsListPage ? " seller-theme--products-list" : ""
+      }${isOrdersListPage ? " seller-theme--orders-list" : ""
+      }`}
+    >
       <header className="seller-topbar">
         <button
           type="button"
@@ -148,24 +155,6 @@ export default function SellerLayout() {
             </div>
           ))}
 
-          <div className="seller-nav-group">
-            <p className="seller-nav-title">Customer site</p>
-            <a
-              href="/shop"
-              className="seller-nav-link seller-nav-external"
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              <ExternalLink
-                className="seller-nav-icon"
-                size={16}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              View shop
-            </a>
-          </div>
         </nav>
 
         <button
