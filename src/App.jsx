@@ -63,7 +63,6 @@ export default function App() {
             }
           />
 
-          {/* 1. CUSTOMER ROUTES */}
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/shop" element={<Catalog />} />
@@ -124,7 +123,6 @@ export default function App() {
             />
           </Route>
 
-          {/* 2. SELLER ROUTES */}
           <Route
             element={
               <ProtectedRoute allowedRoles={["seller"]}>
@@ -143,7 +141,6 @@ export default function App() {
             <Route path="/seller/profile" element={<ProfilePage />} />
           </Route>
 
-          {/* 3. ADMIN ROUTES */}
           <Route
             element={
               <ProtectedRoute allowedRoles={["admin"]}>
@@ -167,7 +164,6 @@ export default function App() {
             <Route path="/admin/profile" element={<ProfilePage />} />
           </Route>
 
-          {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
