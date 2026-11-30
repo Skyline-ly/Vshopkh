@@ -1,4 +1,5 @@
 
+import { Link } from "react-router-dom";
 import "../styles/productCard.css";
 
 const money = (value) =>
@@ -22,8 +23,8 @@ export default function ProductCard({ item }) {
     item.brandName || item.brand?.name || "Marketplace";
 
   return (
-    <a
-      href={`/products/${item._id}`}
+    <Link
+      to={`/products/${item._id}`}
       className={`product-card ${
         item.isSoldOut ? "product-card--sold-out" : ""
       }`}
@@ -75,6 +76,6 @@ export default function ProductCard({ item }) {
           </span>
         </div>
       </div>
-    </a>
+    </Link>
   );
 }
