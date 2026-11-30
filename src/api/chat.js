@@ -10,9 +10,4 @@ export const getConversationMessages = (conversationId) =>
   api.get(`/chat/conversations/${conversationId}/messages`).then((r) => r.data);
 
 export const sendChatMessage = (conversationId, text, productRef) =>
-  api
-    .post(`/chat/conversations/${conversationId}/messages`, {
-      text,
-      productRef,
-    })
-    .then((r) => r.data);
+  api.post(`/chat/conversations/${conversationId}/messages`, {text,productRef,}).then((r) => r.data);

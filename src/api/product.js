@@ -1,5 +1,4 @@
 import api from "./axios"; 
-
 export const getPublicProducts = (params) =>
   api.get("/product", { params }).then((r) => r.data);
 
@@ -58,7 +57,7 @@ export const restoreProduct = (productId) =>
 export const hardDeleteProduct = (productId) =>
   api.delete(`/product/${productId}/hard`).then((r) => r.data);
 
-// Admin endpoints
+
 export const getPending = (params) =>
   api.get("/product/pending", { params }).then((r) => r.data);
 
