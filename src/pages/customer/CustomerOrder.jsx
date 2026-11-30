@@ -149,7 +149,16 @@ export default function CustomerOrders() {
                   {ord.items.map((item, idx) => (
                     <div key={idx} className="ord-item-row">
                       <div>
-                        <span className="ord-item-name">{item.name}</span>
+                        {item.product ? (
+                          <Link
+                            to={`/products/${item.product?._id || item.product}`}
+                            className="ord-item-name"
+                          >
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span className="ord-item-name">{item.name}</span>
+                        )}
                         <span className="ord-item-qty"> × {item.quantity}</span>
                         {item.combinationKey && (
                           <div className="ord-item-variant">
@@ -183,19 +192,6 @@ export default function CustomerOrders() {
                     {ord.note && (
                       <div>
                         <strong>Note:</strong> {ord.note}
-                      </div>
-                    )}
-                    {ord.deliveryProof?.url && (
-                      <div>
-                        <strong>Delivery Proof:</strong>{" "}
-                        <a
-                          href={ord.deliveryProof.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="ord-proof-link"
-                        >
-                          View Delivery Photo
-                        </a>
                       </div>
                     )}
                   </div>
@@ -250,6 +246,7 @@ export default function CustomerOrders() {
       )}
 
       <BakongKhqrModal
+        key={qrOrderData?.orderId || "orders-khqr"}
         orderData={qrOrderData}
         onSuccess={() => {
           setQrOrderData(null);

@@ -17,14 +17,12 @@ export default function BecomeSeller() {
   const [reportFile, setReportFile] = useState(null);
   const [errMsg, setErrMsg] = useState("");
 
-  // Fetch Admin-uploaded form template
   const { data: tplRes } = useQuery({
     queryKey: ["seller-template"],
     queryFn: () => api.get("/user/seller-template").then((r) => r.data),
   });
   const activeTemplate = tplRes?.data;
 
-  // Fetch user profile to check sellerStatus
   const { data: profileRes } = useQuery({
     queryKey: ["my-profile"],
     queryFn: () => api.get("/user/me").then((r) => r.data),
@@ -90,7 +88,6 @@ export default function BecomeSeller() {
         </p>
       </div>
 
-      {/* Step 1: Admin Registration Form Template (if uploaded) */}
       {activeTemplate && (
         <div className="customer-seller-template">
           <div>

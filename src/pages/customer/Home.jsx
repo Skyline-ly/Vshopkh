@@ -4,7 +4,6 @@ import { getPublicProductTypes, getPublicProducts } from "../../api/product";
 import api from "../../api/axios";
 import ProductCard from "../../components/ProductCard";
 import "../../styles/home.css";
-
 function ProductSection({ title, subtitle, products, loading }) {
   return (
     <section className="home-section">
@@ -86,41 +85,7 @@ export default function Home() {
 
   return (
     <main className="home-page">
-      <section className="home-hero">
-        <div className="home-hero-copy">
-          <span className="home-eyebrow">WELCOME TO MYSTORE</span>
-          <h1>
-            Find something
-            <br />
-            you’ll love.
-          </h1>
-          <p>Discover great products from stores and sellers in one place.</p>
-          <div className="home-hero-actions">
-            <Link to="/shop" className="home-primary-button">
-              Shop Now <span aria-hidden="true">→</span>
-            </Link>
-            <Link to="/shop" className="home-secondary-button">
-              View Deals
-            </Link>
-          </div>
-          <div className="home-hero-note">
-            <span>✓</span> Explore products from multiple sellers
-          </div>
-        </div>
-        <div className="home-hero-art" aria-hidden="true">
-          <div className="home-art-circle" />
-          <div className="home-art-card home-art-card-one">📱</div>
-          <div className="home-art-card home-art-card-two">🎧</div>
-          <div className="home-art-card home-art-card-three">⌚</div>
-          <div className="home-art-label">
-            Your next favorite
-            <br />
-            is waiting.
-          </div>
-        </div>
-      </section>
 
-      {/* Shop by Category */}
       <section className="home-section home-categories-section">
         <div className="home-section-heading">
           <div>
@@ -182,7 +147,6 @@ export default function Home() {
         )}
       </section>
 
-      {/* Shop by Product Type */}
       <section className="home-section home-categories-section">
         <div className="home-section-heading">
           <div>

@@ -128,11 +128,42 @@ export default function ProductDetail() {
       : "ok";
 
   const selectValue = (attrId, value) => {
-    setSelected((s) => ({ ...s, [attrId]: value }));
+    setSelected((current) => {
+      if (current[attrId] !== value) {
+        return { ...current, [attrId]: value };
+      }
+
+      const next = { ...current };
+      delete next[attrId];
+      return next;
+    });
     setQty(1);
     setMsg("");
     setMainImage(null);
   };
+
+  const isOptionValueAvailable = (attrId, value) =>
+    (product?.variants || []).some((candidate) => {
+      if (candidate.isActive === false || candidate.stock <= 0) return false;
+
+      const combination = candidate.combination || [];
+      const includesValue = combination.some(
+        (choice) =>
+          String(choice.attribute?._id || choice.attribute) === attrId &&
+          choice.value === value
+      );
+      if (!includesValue) return false;
+
+      return Object.entries(selected).every(([selectedAttrId, selectedValue]) => {
+        if (selectedAttrId === attrId) return true;
+
+        return combination.some(
+          (choice) =>
+            String(choice.attribute?._id || choice.attribute) === selectedAttrId &&
+            choice.value === selectedValue
+        );
+      });
+    });
 
   const addToCart = async () => {
     if (!variant) {
@@ -152,7 +183,7 @@ export default function ProductDetail() {
         quantity: qty,
       });
       setIsErr(false);
-      setMsg("Added to cart");
+      setMsg("");
       qc.invalidateQueries({ queryKey: ["cart"] });
     } catch (e) {
       setIsErr(true);
@@ -186,7 +217,6 @@ export default function ProductDetail() {
       </div>
 
       <div className="pd-layout">
-        {/* LEFT: gallery */}
         <div className="pd-gallery">
           <div className="pd-main-image">
             {activeImage ? (
@@ -212,7 +242,6 @@ export default function ProductDetail() {
           )}
         </div>
 
-        {/* RIGHT: buy box */}
         <div className="pd-buybox">
           <h1 className="pd-title">{product.name}</h1>
 
@@ -237,7 +266,6 @@ export default function ProductDetail() {
 
           <p className={`pd-stock pd-stock-${stockTone}`}>{stockLabel}</p>
 
-          {/* Options */}
           {options.map((opt) => {
             const attrId = String(opt.attribute?._id || opt.attribute);
             const attrName = opt.attribute?.name || "Option";
@@ -256,12 +284,16 @@ export default function ProductDetail() {
                 <div className={`pd-option-values ${hasImages ? "swatches" : "pills"}`}>
                   {(opt.values || []).map((val) => {
                     const active = chosen === val.value;
+                    const disabled =
+                      !active && !isOptionValueAvailable(attrId, val.value);
                     if (hasImages && val.image?.url) {
                       return (
                         <button
                           key={val._id || val.value}
                           type="button"
                           title={val.value}
+                          aria-pressed={active}
+                          disabled={disabled}
                           className={`pd-swatch ${active ? "active" : ""}`}
                           onClick={() => selectValue(attrId, val.value)}
                         >
@@ -274,6 +306,8 @@ export default function ProductDetail() {
                       <button
                         key={val._id || val.value}
                         type="button"
+                        aria-pressed={active}
+                        disabled={disabled}
                         className={`pd-pill ${active ? "active" : ""}`}
                         onClick={() => selectValue(attrId, val.value)}
                       >
@@ -286,7 +320,6 @@ export default function ProductDetail() {
             );
           })}
 
-          {/* Qty + CTA */}
           <div className="pd-cta-row">
             <div className="pd-qty">
               <button
@@ -331,15 +364,9 @@ export default function ProductDetail() {
             </button>
           </div>
 
-          {msg && (
-            <p className={isErr ? "msg-danger" : "msg-ok"} role="status">
+          {msg && isErr && (
+            <p className="msg-danger" role="alert">
               {msg}
-              {!isErr && (
-                <>
-                  {" "}
-                  <Link to="/cart">View cart</Link>
-                </>
-              )}
             </p>
           )}
 

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -6,7 +5,6 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-
 import { getMyCart } from "../../api/cart";
 import {
   createOrderFromCart,
@@ -14,19 +12,14 @@ import {
 } from "../../api/order";
 import BakongKhqrModal from "../../components/BakongKhqrModal";
 import api from "../../api/axios";
-
-
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [selectedDeliveryId, setSelectedDeliveryId] = useState("");
   const [note, setNote] = useState("");
   const [qrOrderData, setQrOrderData] = useState(null);
   const [errMsg, setErrMsg] = useState("");
-
-  // Fetch cart
   const {
     data: cartRes,
     isLoading: cartLoading,
@@ -34,8 +27,6 @@ export default function CheckoutPage() {
     queryKey: ["cart"],
     queryFn: getMyCart,
   });
-
-  // Fetch user profile
   const {
     data: profileRes,
     isLoading: profLoading,
@@ -44,7 +35,6 @@ export default function CheckoutPage() {
     queryFn: () => api.get("/user/me").then((r) => r.data),
   });
 
-  // Fetch delivery companies
   const {
     data: delivRes,
     isLoading: delivLoading,
@@ -53,13 +43,13 @@ export default function CheckoutPage() {
     queryFn: () => api.get("/delivery/public").then((r) => r.data),
   });
 
-  // Extract data
+
   const cart = cartRes?.data;
   const items = cart?.items || [];
   const addresses = profileRes?.data?.addresses || [];
   const deliveries = delivRes?.data || [];
 
-  // Set default address
+
   useEffect(() => {
     if (!selectedAddressId && addresses.length > 0) {
       const defaultAddress =
@@ -70,14 +60,14 @@ export default function CheckoutPage() {
     }
   }, [addresses, selectedAddressId]);
 
-  // Set default delivery company
+
   useEffect(() => {
     if (!selectedDeliveryId && deliveries.length > 0) {
       setSelectedDeliveryId(deliveries[0]._id);
     }
   }, [deliveries, selectedDeliveryId]);
 
-  // Place order mutation
+
   const placeOrderMut = useMutation({
     mutationFn: () =>
       createOrderFromCart({
@@ -117,7 +107,6 @@ export default function CheckoutPage() {
     },
   });
 
-  // Loading state
   if (cartLoading || profLoading || delivLoading) {
     return (
       <div className="ord-page">
@@ -126,7 +115,6 @@ export default function CheckoutPage() {
     );
   }
 
-  // Empty cart
   if (items.length === 0 && !qrOrderData) {
     return (
       <div className="ord-page">
@@ -141,7 +129,6 @@ export default function CheckoutPage() {
     );
   }
 
-  // Calculate order total
   const chosenDelivery = deliveries.find(
     (delivery) => delivery._id === selectedDeliveryId
   );
@@ -155,7 +142,6 @@ export default function CheckoutPage() {
 
   return (
     <div className="ord-page">
-      {/* Header */}
       <div className="ord-header">
         <h1>Checkout</h1>
 
@@ -168,7 +154,6 @@ export default function CheckoutPage() {
         </Link>
       </div>
 
-      {/* Error message */}
       {errMsg && (
         <div className="ord-error">
           {errMsg}
@@ -178,7 +163,6 @@ export default function CheckoutPage() {
       <div className="chk-grid">
         <div style={{ display: "grid", gap: 18 }}>
 
-          {/* Delivery Address */}
           <div className="ord-card">
             <div
               style={{
@@ -263,7 +247,6 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Delivery Company */}
           <div className="ord-card">
             <h3 style={{ marginTop: 0 }}>
               2. Delivery Company
@@ -324,7 +307,6 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Payment and Delivery Note */}
           <div className="ord-card">
             <h3 style={{ marginTop: 0 }}>
               3. Online Payment &amp; Delivery Note
@@ -381,7 +363,6 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* Order Summary */}
         <div
           className="ord-card"
           style={{ alignSelf: "start" }}
@@ -485,8 +466,8 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {/* Bakong KHQR Modal */}
       <BakongKhqrModal
+        key={qrOrderData?.orderId || "checkout-khqr"}
         orderData={qrOrderData}
         onSuccess={() => {
           setQrOrderData(null);

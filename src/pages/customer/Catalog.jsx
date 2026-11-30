@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import api from "../../api/axios";
 import ProductCard from "../../components/ProductCard";
 import {
@@ -13,11 +14,21 @@ const DEFAULT_SORT = "-createdAt";
 
 export default function Catalog() {
   const [searchParams] = useSearchParams();
-
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
   const productType = searchParams.get("productType") || "";
 
+  return (
+    <CatalogContent
+      key={JSON.stringify([search, category, productType])}
+      search={search}
+      category={category}
+      productType={productType}
+    />
+  );
+}
+
+function CatalogContent({ search, category, productType }) {
   const [brand, setBrand] = useState("");
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [page, setPage] = useState(1);
@@ -31,21 +42,21 @@ export default function Catalog() {
 
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Open popup when category or product type is chosen from navbar
   useEffect(() => {
-    setPage(1);
-    setBrand("");
-    setFilterValues({});
-    setAppliedFilters({});
-    setPriceRange({ minPrice: "", maxPrice: "" });
-    setAppliedPriceRange({ minPrice: "", maxPrice: "" });
+    if (!filterOpen) return undefined;
 
-    if (category || productType) {
-      setFilterOpen(true);
-    } else {
-      setFilterOpen(false);
-    }
-  }, [search, category, productType]);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setFilterOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [filterOpen]);
 
   const brandsQuery = useQuery({
     queryKey: ["public-brands", productType],
@@ -119,6 +130,7 @@ export default function Catalog() {
         >
           <div
             className="filter-modal"
+            id="catalog-filter-drawer"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -247,12 +259,32 @@ export default function Catalog() {
         </div>
       )}
 
-      <div className="catalog-results-bar">
-        <p>
-          {productsQuery.isLoading
-            ? "Looking for products…"
-            : `${resultCount} product${resultCount === 1 ? "" : "s"}`}
-        </p>
+      <div className="catalog-heading">
+        {productType && (
+          <div className="catalog-type-heading">
+            <p>Product type</p>
+            <h1>{filtersQuery.data?.data?.name || "Products"}</h1>
+          </div>
+        )}
+        <div className="catalog-results-bar">
+          <p>
+            {productsQuery.isLoading
+              ? "Looking for products…"
+              : `${resultCount} product${resultCount === 1 ? "" : "s"}`}
+          </p>
+        </div>
+        {(category || productType) && (
+          <button
+            type="button"
+            className="catalog-filter-button"
+            aria-controls="catalog-filter-drawer"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen(true)}
+          >
+            <SlidersHorizontal size={18} strokeWidth={2} aria-hidden="true" />
+            <span>Filter</span>
+          </button>
+        )}
       </div>
 
       {productsQuery.isLoading ? (
