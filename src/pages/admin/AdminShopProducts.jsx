@@ -55,8 +55,6 @@ export default function AdminShopProducts() {
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE
   );
-  const firstResult = products.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const lastResult = Math.min(page * PAGE_SIZE, products.length);
   const error = queryError
     ? queryError.response?.data?.message || "Failed to load shop products"
     : "";
@@ -238,9 +236,6 @@ export default function AdminShopProducts() {
         </div>
         {!loading && products.length > 0 && (
           <footer className="aa-shops-pagination admin-shop-products__pagination">
-            <span>
-              Showing {firstResult}–{lastResult} of {products.length} results
-            </span>
             <div>
               <button
                 type="button"

@@ -1,13 +1,10 @@
-
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import AdminSelect from "../../components/AdminSelect";
 import api from "../../api/axios";
-
 const PAGE_SIZE = 15;
-
 export default function AdminBrands() {
   const qc = useQueryClient();
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState("");
@@ -18,20 +15,15 @@ export default function AdminBrands() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [productTypeFilter, setProductTypeFilter] = useState("");
-
-  // Fetch brands
   const { data: brandsRes, isLoading } = useQuery({
     queryKey: ["admin-brands"],
     queryFn: () => api.get("/brand").then((r) => r.data),
   });
-
-  // Fetch product types
   const { data: typesRes } = useQuery({
     queryKey: ["public-product-types"],
     queryFn: () => api.get("/product-type/public").then((r) => r.data),
   });
 
-  // Reset form
   const resetForm = () => {
     setIsModalOpen(false);
     setEditingId(null);
@@ -47,7 +39,7 @@ export default function AdminBrands() {
     setIsModalOpen(true);
   };
 
-  // Save brand
+
   const saveMut = useMutation({
     mutationFn: () => {
       const payload = {
@@ -74,7 +66,6 @@ export default function AdminBrands() {
     },
   });
 
-  // Delete brand
   const deleteMut = useMutation({
     mutationFn: (id) =>
       api.delete(`/brand/${id}`).then((r) => r.data),
@@ -88,7 +79,6 @@ export default function AdminBrands() {
     },
   });
 
-  // Edit brand
   const startEdit = (brand) => {
     setErrMsg("");
     setEditingId(brand._id);
@@ -100,7 +90,6 @@ export default function AdminBrands() {
     setIsModalOpen(true);
   };
 
-  // Add specification field
   const addSpecField = () => {
     const trimmed = specInput.trim();
 
@@ -116,14 +105,12 @@ export default function AdminBrands() {
     setSpecInput("");
   };
 
-  // Remove specification field
   const removeSpecField = (index) => {
     setSpecFields((prev) =>
       prev.filter((_, i) => i !== index)
     );
   };
 
-  // Pagination
   const productTypes = typesRes?.data || [];
   const allBrands = brandsRes?.data || [];
   const normalizedSearch = search.trim().toLowerCase();
@@ -158,16 +145,6 @@ export default function AdminBrands() {
     currentPage * PAGE_SIZE
   );
 
-  const firstResult =
-    brands.length === 0
-      ? 0
-      : (currentPage - 1) * PAGE_SIZE + 1;
-
-  const lastResult = Math.min(
-    currentPage * PAGE_SIZE,
-    brands.length
-  );
-
   return (
     <div className="admin-brands-page">
       <div className="admin-brands-header">
@@ -199,22 +176,23 @@ export default function AdminBrands() {
             setPage(1);
           }}
         />
-        <select
+        <AdminSelect
           className="admin-brand-filter"
           value={productTypeFilter}
-          onChange={(e) => {
-            setProductTypeFilter(e.target.value);
+          onChange={(value) => {
+            setProductTypeFilter(value);
             setPage(1);
           }}
-        >
-          <option value="">All Product Types</option>
-          <option value="all">No Product Type</option>
-          {productTypes.map((pt) => (
-            <option key={pt._id} value={pt._id}>
-              {pt.name}
-            </option>
-          ))}
-        </select>
+          ariaLabel="Filter by product type"
+          options={[
+            { value: "", label: "All Product Types" },
+            { value: "all", label: "No Product Type" },
+            ...productTypes.map((pt) => ({
+              value: pt._id,
+              label: pt.name,
+            })),
+          ]}
+        />
       </div>
 
       {isModalOpen && (
@@ -266,18 +244,20 @@ export default function AdminBrands() {
 
                 <label className="admin-brand-field">
                   <span>Product Type (Optional)</span>
-                  <select
+                  <AdminSelect
                     className="admin-brand-control"
                     value={productType}
-                    onChange={(e) => setProductType(e.target.value)}
-                  >
-                    <option value="">All Product Types</option>
-                    {productTypes.map((pt) => (
-                      <option key={pt._id} value={pt._id}>
-                        {pt.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setProductType}
+                    ariaLabel="Product type"
+                    fullWidth
+                    options={[
+                      { value: "", label: "All Product Types" },
+                      ...productTypes.map((pt) => ({
+                        value: pt._id,
+                        label: pt.name,
+                      })),
+                    ]}
+                  />
                 </label>
               </div>
 
@@ -356,7 +336,6 @@ export default function AdminBrands() {
         </div>
       )}
 
-      {/* Brands Table */}
       {isLoading ? (
         <p className="admin-brands-loading">
           Loading brands…
@@ -437,14 +416,8 @@ export default function AdminBrands() {
         </div>
       )}
 
-      {/* Pagination */}
       {!isLoading && brands.length > 0 && (
         <div className="admin-list-pagination">
-          <span>
-            Showing {firstResult}–{lastResult} of{" "}
-            {brands.length} results
-          </span>
-
           <div>
             <button
               type="button"

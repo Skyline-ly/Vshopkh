@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import AdminSelect from "../../components/AdminSelect";
 import "../../styles/adminAttributes.css";
 
 const INPUT_TYPES = ["select", "text", "color", "number"];
@@ -50,10 +51,6 @@ export default function AdminAttributes() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
-  const firstResult =
-    attributes.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const lastResult = Math.min(currentPage * PAGE_SIZE, attributes.length);
-
   const openCreateModal = () => {
     setEditingAttr(null);
     setName("");
@@ -250,9 +247,6 @@ export default function AdminAttributes() {
       )}
       {!loading && attributes.length > 0 && (
         <div className="admin-list-pagination attr-pagination">
-          <span>
-            Showing {firstResult}–{lastResult} of {attributes.length} results
-          </span>
           <div>
             <button
               type="button"
@@ -320,16 +314,16 @@ export default function AdminAttributes() {
 
               <div className="modal-group">
                 <label>Input Type</label>
-                <select
+                <AdminSelect
                   value={inputType}
-                  onChange={(e) => setInputType(e.target.value)}
-                >
-                  {INPUT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setInputType}
+                  ariaLabel="Input type"
+                  fullWidth
+                  options={INPUT_TYPES.map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
+                />
               </div>
 
               {inputType === "select" && (

@@ -1,24 +1,33 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getAllPaymentsAdmin,
   markCustomerRefunded,
   markSellerPaid,
 } from "../../api/order";
+import DateRangeFilter from "../../components/DateRangeFilter";
+import { sortByDate } from "../../utils/sortByDate";
 
 
+const EMPTY_PAYMENTS = [];
 
 export default function AdminPayments() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
+  const perPage = 15;
   const [errMsg, setErrMsg] = useState("");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-payments", statusFilter],
+    queryKey: ["admin-payments", statusFilter, startDate, endDate],
     queryFn: () =>
-      getAllPaymentsAdmin(statusFilter ? { status: statusFilter } : {}),
+      getAllPaymentsAdmin({
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(startDate ? { startDate } : {}),
+        ...(endDate ? { endDate } : {}),
+      }),
   });
 
   const refundMut = useMutation({
@@ -41,16 +50,21 @@ export default function AdminPayments() {
       setErrMsg(e.response?.data?.message || "Failed to update payout status"),
   });
 
-  const payments = data?.data || [];
-  const pageCount = Math.max(1, Math.ceil(payments.length / perPage));
+  const payments = data?.data || EMPTY_PAYMENTS;
+  const sortedPayments = useMemo(
+    () =>
+      sortByDate(
+        payments,
+        (payment) => payment.paidAt || payment.createdAt
+      ),
+    [payments]
+  );
+  const pageCount = Math.max(1, Math.ceil(sortedPayments.length / perPage));
   const currentPage = Math.min(page, pageCount);
-  const visiblePayments = payments.slice(
+  const visiblePayments = sortedPayments.slice(
     (currentPage - 1) * perPage,
     currentPage * perPage
   );
-  const firstResult =
-    payments.length === 0 ? 0 : (currentPage - 1) * perPage + 1;
-  const lastResult = Math.min(currentPage * perPage, payments.length);
 
   return (
     <div
@@ -66,29 +80,43 @@ export default function AdminPayments() {
         </div>
       </div>
 
-      <div className="ord-tabs">
-        {["", "pending", "paid", "refund_pending", "refunded", "expired"].map(
-          (st) => (
-            <button
-              key={st || "all"}
-              type="button"
-              className={`ord-tab ${statusFilter === st ? "active" : ""}`}
-              onClick={() => {
-                setStatusFilter(st);
-                setPage(1);
-              }}
-            >
-              {st ? st.replace("_", " ").toUpperCase() : "All Payments"}
-            </button>
-          )
-        )}
+      <div className="ord-filter-toolbar">
+        <div className="ord-tabs">
+          {["", "pending", "paid", "refund_pending", "refunded", "expired"].map(
+            (st) => (
+              <button
+                key={st || "all"}
+                type="button"
+                className={`ord-tab ${statusFilter === st ? "active" : ""}`}
+                onClick={() => {
+                  setStatusFilter(st);
+                  setPage(1);
+                }}
+              >
+                {st ? st.replace("_", " ").toUpperCase() : "All Payments"}
+              </button>
+            )
+          )}
+        </div>
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
       </div>
 
       {errMsg && <div className="ord-error">{errMsg}</div>}
 
       {isLoading ? (
         <p>Loading payments…</p>
-      ) : payments.length === 0 ? (
+      ) : sortedPayments.length === 0 ? (
         <div className="ord-empty" style={{ color: "#0f172a" }}>
           <h3>No payment records found</h3>
         </div>
@@ -96,6 +124,7 @@ export default function AdminPayments() {
         <div className="ord-list">
           {visiblePayments.map((ord) => {
             const bank = ord.seller?.sellerBankInfo;
+            const paymentDate = ord.paidAt || ord.createdAt;
             return (
               <div
                 key={ord._id}
@@ -106,6 +135,10 @@ export default function AdminPayments() {
                   <div>
                     <strong>{ord.orderNo}</strong> · Order Status:{" "}
                     <strong>{ord.status}</strong>
+                    <div className="ord-date">
+                      {ord.paidAt ? "Paid" : "Order created"}:{" "}
+                      {new Date(paymentDate).toLocaleString()}
+                    </div>
                     <div className="ord-date">
                       Buyer: {ord.user?.username} ({ord.user?.email}) · Shop:{" "}
                       {ord.seller?.username}
@@ -229,29 +262,8 @@ export default function AdminPayments() {
         </div>
       )}
 
-      {!isLoading && payments.length > 0 && (
+      {!isLoading && sortedPayments.length > 0 && (
         <footer className="aa-shops-pagination order-list-pagination">
-          <div className="order-list-page-info">
-            <span>
-              Showing {firstResult}–{lastResult} of {payments.length} results
-            </span>
-            <label>
-              Rows per page
-              <select
-                value={perPage}
-                onChange={(event) => {
-                  setPerPage(Number(event.target.value));
-                  setPage(1);
-                }}
-              >
-                {[10, 15, 25, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           <div>
             <button
               type="button"

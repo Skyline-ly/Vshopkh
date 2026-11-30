@@ -1,10 +1,9 @@
-
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
+import AdminSelect from "../../components/AdminSelect";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import ProductTypeForm from "./ProductTypeForm";
 import "../../styles/adminProductType.css";
-
 const PT_BASE = "/product-type";
 const CAT_BASE = "/category";
 const ATTR_BASE = "/attribute";
@@ -29,6 +28,14 @@ export default function AdminProductTypes() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingPt, setEditingPt] = useState(null);
+
+  const categoryOptions = [
+    { value: "", label: "All Categories" },
+    ...categories.map((category) => ({
+      value: category._id,
+      label: category.name,
+    })),
+  ];
 
   const closeForm = useCallback(() => {
     setShowForm(false);
@@ -73,14 +80,12 @@ export default function AdminProductTypes() {
         setCategories(catRes.data.data || []);
         setAllAttributes(attrRes.data.data || []);
       } catch {
-        // Options are loaded when component mounts
       }
     };
 
     fetchOptions();
   }, []);
 
-  // Fetch product types
   const fetchProductTypes = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -288,40 +293,35 @@ export default function AdminProductTypes() {
 
         <div className="pt-filters">
 
-         
-          <select
+          <AdminSelect
+            ariaLabel="Filter by category"
             className="pt-select"
+            wrapperClassName="pt-category-filter"
             value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
+            options={categoryOptions}
+            onChange={(value) => {
+              setCategoryFilter(value);
               setPage(1);
             }}
-          >
-            <option value="">All Categories</option>
-
-            {categories.map((c) => (
-              <option key={c._id} value={c._id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          />
 
          
-          <select
+          <AdminSelect
+            ariaLabel="Sort product types"
             className="pt-select"
             value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
+            options={[
+              { value: "-createdAt", label: "Newest First" },
+              { value: "createdAt", label: "Oldest First" },
+              { value: "name", label: "Name (A → Z)" },
+              { value: "-name", label: "Name (Z → A)" },
+            ]}
+            onChange={(value) => {
+              setSort(value);
               setPage(1);
             }}
-          >
-            <option value="-createdAt">Newest First</option>
-            <option value="createdAt">Oldest First</option>
-            <option value="name">Name (A → Z)</option>
-            <option value="-name">Name (Z → A)</option>
-          </select>
+          />
 
-          {/* Date Range */}
           <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
@@ -513,7 +513,6 @@ export default function AdminProductTypes() {
     
       {totalPages > 1 && (
         <div className="admin-list-pagination pt-pagination">
-          <span>Showing page {page} of {totalPages} results</span>
           <div>
             <button
               disabled={page <= 1 || loading}

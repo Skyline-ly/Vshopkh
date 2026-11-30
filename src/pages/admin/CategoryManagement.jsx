@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/adminCategory.css";
-
 const BASE_PATH = "/category"; // Change to "/category" if your server uses /api/category
 
 export default function AdminCategories() {
@@ -19,7 +18,6 @@ export default function AdminCategories() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [name, setName] = useState("");
@@ -312,7 +310,6 @@ export default function AdminCategories() {
 
       {pages > 1 && (
         <div className="admin-list-pagination cat-pagination">
-          <span>Showing page {page} of {pages} results</span>
           <div>
             <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               ‹ Prev

@@ -39,13 +39,9 @@ export default function AdminUserShops() {
 
   const shops = shopsResult?.shops || [];
   const pages = shopsResult?.pages || 1;
-  const total = shopsResult?.total || 0;
   const error = queryError
     ? queryError.response?.data?.message || "Failed to load user shops"
     : "";
-  const firstResult = total === 0 ? 0 : (page - 1) * 15 + 1;
-  const lastResult = Math.min(page * 15, total);
-
   return (
     <div className="admin-approvals">
       <div className="aa-header">
@@ -177,9 +173,6 @@ export default function AdminUserShops() {
         </div>
 
         <footer className="aa-shops-pagination">
-          <span>
-            Showing {firstResult}–{lastResult} of {total} results
-          </span>
           <div>
             <button
               type="button"

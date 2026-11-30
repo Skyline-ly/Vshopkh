@@ -1,61 +1,71 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { BadgeCheck, MapPin, UserCheck, Users } from "lucide-react";
-import api from "../../api/axios";
-import { getPending } from "../../api/product";
+import {
+  BadgeCheck,
+  CheckCircle2,
+  CircleDollarSign,
+  Clock3,
+  MapPin,
+  Package,
+  Store,
+  Users,
+} from "lucide-react";
+import { getAdminDashboard } from "../../api/dashboard";
 
 const DASHBOARD_CARDS = [
   {
+    key: "totalEarnings",
+    label: "Total Earnings",
+    icon: CircleDollarSign,
+  },
+  {
+    key: "totalProducts",
+    label: "Total Products",
+    icon: Package,
+  },
+  {
     key: "pendingProducts",
-    label: "Pending Products",
+    label: "Products Awaiting Confirmation",
     icon: BadgeCheck,
     href: "/admin/products",
   },
   {
-    key: "pendingSellerApplications",
-    label: "Seller requests",
-    icon: UserCheck,
+    key: "processingOrders",
+    label: "Processing Orders",
+    icon: Clock3,
   },
   {
-    key: "totalUsers",
-    label: "Registered users",
+    key: "completedOrders",
+    label: "Completed Orders",
+    icon: CheckCircle2,
+  },
+  {
+    key: "totalCustomers",
+    label: "Total Customers",
     icon: Users,
+  },
+  {
+    key: "totalSellers",
+    label: "Total Sellers",
+    icon: Store,
   },
 ];
 
-async function getAdminSummary() {
-  const [
-    usersResponse,
-    pendingSellersResponse,
-    pendingProductsResponse,
-    shopProvinceResponse,
-  ] = await Promise.all([
-    api.get("/user/getAllUser", { params: { page: 1, limit: 1 } }),
-    api.get("/user/getAllUser", {
-      params: {
-        page: 1,
-        limit: 1,
-        role: "customer",
-        sellerStatus: "pending",
-      },
-    }),
-    getPending({ page: 1, limit: 1 }),
-    api.get("/user/admin/shop-province-summary"),
-  ]);
-
-  return {
-    totalUsers: usersResponse.data.data.total,
-    pendingSellerApplications: pendingSellersResponse.data.data.total,
-    pendingProducts: pendingProductsResponse.pagination?.total ?? 0,
-    totalShops: shopProvinceResponse.data.data.totalShops,
-    shopsByProvince: shopProvinceResponse.data.data.shopsByProvince,
-  };
+function formatDashboardValue(key, value) {
+  const count = Number(value || 0);
+  if (key === "totalEarnings") {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(count);
+  }
+  return count.toLocaleString();
 }
 
 export default function AdminDashboard() {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-summary"],
-    queryFn: getAdminSummary,
+    queryFn: getAdminDashboard,
   });
 
   return (
@@ -76,19 +86,24 @@ export default function AdminDashboard() {
 
       <section className="admin-dashboard-cards" aria-label="Platform summary">
         {DASHBOARD_CARDS.map(({ key, label, icon: Icon, href }) => {
+          const value = isLoading
+            ? "—"
+            : isError
+              ? "Unavailable"
+              : formatDashboardValue(key, data?.[key]);
           const contents = (
             <>
               <span className="admin-dashboard-card-icon" aria-hidden="true">
                 <Icon size={18} />
               </span>
               <span className="admin-dashboard-card-label">{label}</span>
-              <strong>{isLoading ? "—" : data?.[key] ?? 0}</strong>
+              <strong>{value}</strong>
             </>
           );
           const className = `admin-dashboard-card${
             href ? " admin-dashboard-card-link" : ""
           }`;
-          const ariaLabel = `${label}: ${isLoading ? "loading" : data?.[key] ?? 0}`;
+          const ariaLabel = `${label}: ${value}`;
 
           return href ? (
             <Link
@@ -151,26 +166,6 @@ export default function AdminDashboard() {
         ) : (
           <p className="admin-dashboard-message">No seller shops found.</p>
         )}
-      </section>
-
-      <section
-        className="admin-dashboard-panel admin-dashboard-quick-links-panel"
-        aria-labelledby="admin-quick-links-title"
-      >
-        <div className="admin-dashboard-panel-header">
-          <div>
-            <h2 id="admin-quick-links-title">Quick links</h2>
-            <p>Manage seller applications and shops.</p>
-          </div>
-        </div>
-        <div className="admin-dashboard-quick-links">
-          <Link to="/admin/seller-requests" className="admin-dashboard-link">
-            Review seller applications
-          </Link>
-          <Link to="/admin/shops" className="admin-dashboard-link">
-            Manage seller shops
-          </Link>
-        </div>
       </section>
     </div>
   );

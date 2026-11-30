@@ -26,10 +26,6 @@ export default function AdminDeliveries() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
-  const firstResult =
-    companies.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const lastResult = Math.min(currentPage * PAGE_SIZE, companies.length);
-
   const saveMut = useMutation({
     mutationFn: () => {
       const payload = { name, fee: Number(fee), estimatedDays };
@@ -196,9 +192,6 @@ export default function AdminDeliveries() {
       )}
       {!isLoading && companies.length > 0 && (
         <div className="admin-list-pagination delivery-pagination">
-          <span>
-            Showing {firstResult}–{lastResult} of {companies.length} results
-          </span>
           <div>
             <button
               type="button"

@@ -28,6 +28,8 @@ export default function SellerApprovals() {
   const [tplTitle, setTplTitle] = useState("Official Seller Registration Form");
   const [tplFile, setTplFile] = useState(null);
   const [tplUploading, setTplUploading] = useState(false);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [templateError, setTemplateError] = useState("");
 
   const fetchTemplate = async () => {
     try {
@@ -71,6 +73,21 @@ export default function SellerApprovals() {
     }
   };
 
+  const openTemplateModal = () => {
+    setTemplateError("");
+    setError("");
+    setSuccess("");
+    setTplFile(null);
+    setIsTemplateModalOpen(true);
+  };
+
+  const closeTemplateModal = () => {
+    if (tplUploading) return;
+    setIsTemplateModalOpen(false);
+    setTplFile(null);
+    setTemplateError("");
+  };
+
   useEffect(() => {
     fetchTemplate();
   }, []);
@@ -84,7 +101,7 @@ export default function SellerApprovals() {
     if (!tplFile || tplUploading) return;
 
     setTplUploading(true);
-    setError("");
+    setTemplateError("");
     setSuccess("");
 
     try {
@@ -102,8 +119,9 @@ export default function SellerApprovals() {
       setTemplate(res.data?.data || null);
       setTplFile(null);
       setSuccess(res.data?.message || "Form template uploaded");
+      setIsTemplateModalOpen(false);
     } catch (err) {
-      setError(
+      setTemplateError(
         err.response?.data?.message || "Failed to upload form template"
       );
     } finally {
@@ -115,15 +133,17 @@ export default function SellerApprovals() {
     if (!window.confirm("Delete the current seller form template?")) return;
 
     setTplUploading(true);
-    setError("");
+    setTemplateError("");
     setSuccess("");
 
     try {
       const res = await api.delete(`${USER_BASE}/seller-template`);
       setTemplate(null);
       setSuccess(res.data?.message || "Form template deleted");
+      setIsTemplateModalOpen(false);
+      setTplFile(null);
     } catch (err) {
-      setError(
+      setTemplateError(
         err.response?.data?.message || "Failed to delete form template"
       );
     } finally {
@@ -228,7 +248,7 @@ export default function SellerApprovals() {
 
   return (
     <div className="admin-approvals seller-approvals-page">
-      <div className="aa-header">
+      <div className="aa-header seller-approvals-header">
         <div>
           <h1>Seller Applications &amp; Management</h1>
           <p>
@@ -236,71 +256,125 @@ export default function SellerApprovals() {
             seller applications.
           </p>
         </div>
+        <button
+          type="button"
+          className="seller-template-open"
+          onClick={openTemplateModal}
+        >
+          + Add Report
+        </button>
       </div>
 
-      {/* Template card */}
-      <div className="seller-template-card">
-        <div className="seller-template-card__header">
-          <div>
-            <div className="seller-template-description">
+      {isTemplateModalOpen && (
+        <div
+          className="aa-modal-backdrop seller-template-modal-backdrop"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !tplUploading
+            ) {
+              closeTemplateModal();
+            }
+          }}
+        >
+          <section
+            className="seller-template-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="seller-template-modal-title"
+          >
+            <div className="seller-template-modal__header">
+              <h2 id="seller-template-modal-title">
+                {template ? "Update Report" : "Add Report"}
+              </h2>
+              <button
+                type="button"
+                onClick={closeTemplateModal}
+                disabled={tplUploading}
+                aria-label="Close report form"
+              >
+                ×
+              </button>
+            </div>
+
+            <p className="seller-template-description">
               Upload the blank form so customers can download, fill it, and
               submit when applying.
-            </div>
-          </div>
+            </p>
 
-          {template?.report?.url && (
-            <div className="seller-template-actions">
-              <button
-                type="button"
-                className="seller-template-preview"
-                onClick={() => setPreviewUrl(template.report.url)}
-              >
-                Preview Current Form
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteTemplate}
-                disabled={tplUploading}
-                className="seller-template-delete"
-              >
-                Delete Form
-              </button>
-            </div>
-          )}
+            {template?.report?.url && (
+              <div className="seller-template-actions">
+                <button
+                  type="button"
+                  className="seller-template-preview"
+                  onClick={() => setPreviewUrl(template.report.url)}
+                >
+                  Preview Current Form
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteTemplate}
+                  disabled={tplUploading}
+                  className="seller-template-delete"
+                >
+                  Delete Form
+                </button>
+              </div>
+            )}
+
+            {templateError && (
+              <div className="aa-alert aa-alert-error">{templateError}</div>
+            )}
+
+            <form
+              onSubmit={handleUploadTemplate}
+              className="seller-template-form"
+            >
+              <label className="seller-template-field">
+                <span>Report title</span>
+                <input
+                  type="text"
+                  className="aa-search seller-template-title"
+                  value={tplTitle}
+                  onChange={(e) => setTplTitle(e.target.value)}
+                  placeholder="Form title (e.g., Seller Registration Form)"
+                />
+              </label>
+              <label className="seller-template-field">
+                <span>Blank report form</span>
+                <input
+                  type="file"
+                  className="seller-template-file"
+                  accept="image/*"
+                  onChange={(e) => setTplFile(e.target.files?.[0] || null)}
+                />
+              </label>
+              <div className="seller-template-modal__actions">
+                <button
+                  type="button"
+                  onClick={closeTemplateModal}
+                  disabled={tplUploading}
+                  className="seller-template-cancel"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!tplFile || tplUploading}
+                  className="seller-template-upload"
+                >
+                  {tplUploading
+                    ? "Uploading..."
+                    : template
+                    ? "Replace Form Template"
+                    : "Upload Form Template"}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
+      )}
 
-        <form
-          onSubmit={handleUploadTemplate}
-          className="seller-template-form"
-        >
-          <input
-            type="text"
-            className="aa-search seller-template-title"
-            value={tplTitle}
-            onChange={(e) => setTplTitle(e.target.value)}
-            placeholder="Form title (e.g., Seller Registration Form)"
-          />
-          <input
-            type="file"
-            className="seller-template-file"
-            accept="image/*"
-            onChange={(e) => setTplFile(e.target.files?.[0] || null)}
-          />
-          <button
-            type="submit"
-            disabled={!tplFile || tplUploading}
-            className="seller-template-upload"
-          >
-            {tplUploading
-              ? "Uploading..."
-              : template
-              ? "Replace Form Template"
-              : "Upload Form Template"}
-          </button>
-        </form>
-      </div>
-
-      {/* Filters */}
       <div className="aa-toolbar seller-approvals-toolbar">
         <div className="aa-tabs">
           {[
@@ -349,11 +423,9 @@ export default function SellerApprovals() {
         />
       </div>
 
-      {/* Alerts */}
       {error && <div className="aa-alert aa-alert-error">{error}</div>}
       {success && <div className="aa-alert aa-alert-success">{success}</div>}
 
-      {/* Table */}
       {loading ? (
         <p>Loading records...</p>
       ) : users.length === 0 ? (
@@ -544,7 +616,6 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {/* Pagination */}
       {pages > 1 && (
         <div className="aa-pagination seller-approvals-pagination">
           <button
@@ -569,7 +640,6 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {/* Reject / Suspend modal */}
       {actionModal && (
         <div
           className="aa-modal-backdrop"
@@ -608,7 +678,6 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {/* Image preview */}
       {previewUrl && (
         <div
           className="aa-modal-backdrop"

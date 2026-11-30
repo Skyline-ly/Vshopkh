@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getAdminOrders, adminCancelOrder }from "../../api/order";
+import DateRangeFilter from "../../components/DateRangeFilter";
+import { sortByDate } from "../../utils/sortByDate";
 
+const EMPTY_ORDERS = [];
 
 const TABS = [
   "",
@@ -18,14 +21,20 @@ const TABS = [
 export default function AdminOrders() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
+  const perPage = 15;
   const [errMsg, setErrMsg] = useState("");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-orders", statusFilter],
+    queryKey: ["admin-orders", statusFilter, startDate, endDate],
     queryFn: () =>
-      getAdminOrders(statusFilter ? { status: statusFilter } : {}),
+      getAdminOrders({
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(startDate ? { startDate } : {}),
+        ...(endDate ? { endDate } : {}),
+      }),
   });
 
   const cancelMut = useMutation({
@@ -38,19 +47,19 @@ export default function AdminOrders() {
       setErrMsg(e.response?.data?.message || "Failed to cancel order"),
   });
 
-  const orders = data?.data || [];
-  const pageCount = Math.max(1, Math.ceil(orders.length / perPage));
+  const orders = data?.data || EMPTY_ORDERS;
+  const sortedOrders = useMemo(
+    () => sortByDate(orders, (order) => order.createdAt),
+    [orders]
+  );
+  const pageCount = Math.max(1, Math.ceil(sortedOrders.length / perPage));
   const currentPage = Math.min(page, pageCount);
-  const visibleOrders = orders.slice(
+  const visibleOrders = sortedOrders.slice(
     (currentPage - 1) * perPage,
     currentPage * perPage
   );
-  const firstResult =
-    orders.length === 0 ? 0 : (currentPage - 1) * perPage + 1;
-  const lastResult = Math.min(currentPage * perPage, orders.length);
-
   return (
-    <div className="ord-page" style={{ color: "#f8fafc" }}>
+    <div className="ord-page admin-orders-page" style={{ color: "#f8fafc" }}>
       <div className="ord-header">
         <div>
           <h1 style={{ margin: 0 }}>Platform Orders</h1>
@@ -60,27 +69,41 @@ export default function AdminOrders() {
         </div>
       </div>
 
-      <div className="ord-tabs">
-        {TABS.map((st) => (
-          <button
-            key={st || "all"}
-            type="button"
-            className={`ord-tab ${statusFilter === st ? "active" : ""}`}
-            onClick={() => {
-              setStatusFilter(st);
-              setPage(1);
-            }}
-          >
-            {st || "All"}
-          </button>
-        ))}
+      <div className="ord-filter-toolbar">
+        <div className="ord-tabs">
+          {TABS.map((st) => (
+            <button
+              key={st || "all"}
+              type="button"
+              className={`ord-tab ${statusFilter === st ? "active" : ""}`}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
+            >
+              {st || "All"}
+            </button>
+          ))}
+        </div>
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
       </div>
 
       {errMsg && <div className="ord-error">{errMsg}</div>}
 
       {isLoading ? (
         <p>Loading orders…</p>
-      ) : orders.length === 0 ? (
+      ) : sortedOrders.length === 0 ? (
         <div className="ord-empty" style={{ color: "#0f172a" }}>
           <h3>No orders found</h3>
         </div>
@@ -103,7 +126,19 @@ export default function AdminOrders() {
                 </div>
 
                 <div className="ord-badges">
-                  <span className="ord-badge">{ord.status}</span>
+                  <span
+                    className={`ord-badge ${
+                      ["Completed", "Picked Up", "Paid"].includes(ord.status)
+                        ? "is-success"
+                        : ["Confirmed", "Processing", "Ready for Pickup"].includes(ord.status)
+                          ? "is-info"
+                          : ord.status === "Cancelled"
+                            ? "is-cancelled"
+                            : ""
+                    }`}
+                  >
+                    {ord.status}
+                  </span>
                   <span
                     className={`ord-pay-badge ${
                       ord.payment?.status === "paid" ? "paid" : "unpaid"
@@ -172,29 +207,8 @@ export default function AdminOrders() {
         </div>
       )}
 
-      {!isLoading && orders.length > 0 && (
+      {!isLoading && sortedOrders.length > 0 && (
         <footer className="aa-shops-pagination order-list-pagination">
-          <div className="order-list-page-info">
-            <span>
-              Showing {firstResult}–{lastResult} of {orders.length} results
-            </span>
-            <label>
-              Rows per page
-              <select
-                value={perPage}
-                onChange={(event) => {
-                  setPerPage(Number(event.target.value));
-                  setPage(1);
-                }}
-              >
-                {[10, 15, 25, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           <div>
             <button
               type="button"

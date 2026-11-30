@@ -39,8 +39,6 @@ export default function PendingProducts() {
   const products = data?.data || [];
   const total = data?.pagination?.total ?? products.length;
   const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1);
-  const firstResult = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const lastResult = Math.min(page * PAGE_SIZE, total);
 
   return (
     <div className="admin-approvals pending-products-page">
@@ -147,9 +145,6 @@ export default function PendingProducts() {
 
       {!isLoading && !isError && total > 0 && (
         <footer className="admin-list-pagination">
-          <span>
-            Showing {firstResult}–{lastResult} of {total} results
-          </span>
           <div>
             <button
               type="button"

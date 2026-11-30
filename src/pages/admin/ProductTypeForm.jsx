@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import api from "../../api/axios";
+import AdminSelect from "../../components/AdminSelect";
 
 const PT_BASE = "/product-type";
 
@@ -149,7 +150,6 @@ export default function ProductTypeForm({
       {error && <div className="alert-error">{error}</div>}
 
       <form onSubmit={handleSubmit} className="pt-form-body">
-        {/* —— Basics —— */}
         <section className="pt-section">
           <h3 className="pt-section-title">Basics</h3>
           <div className="pt-form-grid">
@@ -168,24 +168,25 @@ export default function ProductTypeForm({
 
             <div className="modal-group">
               <label htmlFor="pt-category">Parent category *</label>
-              <select
+              <AdminSelect
                 id="pt-category"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={setCategory}
+                ariaLabel="Parent category"
                 required
-              >
-                <option value="">Select category…</option>
-                {categories.map((c) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                fullWidth
+                options={[
+                  { value: "", label: "Select category…" },
+                  ...categories.map((c) => ({
+                    value: c._id,
+                    label: c.name,
+                  })),
+                ]}
+              />
             </div>
           </div>
         </section>
 
-        {/* —— Image —— */}
         <section className="pt-section">
           <h3 className="pt-section-title">
             Image {!editingPt && "*"}
@@ -217,7 +218,6 @@ export default function ProductTypeForm({
           </label>
         </section>
 
-        {/* —— Attributes —— */}
         <section className="pt-section">
           <div className="attr-builder-header">
             <div>
@@ -230,22 +230,23 @@ export default function ProductTypeForm({
           </div>
 
           <div className="attr-picker-row">
-            <select
+            <AdminSelect
               value={attrToAdd}
-              onChange={(e) => setAttrToAdd(e.target.value)}
-              aria-label="Choose attribute to add"
-            >
-              <option value="">
-                {availableAttributes.length
-                  ? "Select attribute to add…"
-                  : "All attributes added"}
-              </option>
-              {availableAttributes.map((attr) => (
-                <option key={attr._id} value={attr._id}>
-                  {attr.name} ({attr.inputType})
-                </option>
-              ))}
-            </select>
+              onChange={setAttrToAdd}
+              ariaLabel="Choose attribute to add"
+              options={[
+                {
+                  value: "",
+                  label: availableAttributes.length
+                    ? "Select attribute to add…"
+                    : "All attributes added",
+                },
+                ...availableAttributes.map((attr) => ({
+                  value: attr._id,
+                  label: `${attr.name} (${attr.inputType})`,
+                })),
+              ]}
+            />
             <button
               type="button"
               onClick={handleAddAttribute}
