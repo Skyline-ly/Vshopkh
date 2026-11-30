@@ -1,18 +1,13 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     useQuery,
     useMutation,
     useQueryClient,
 } from "@tanstack/react-query";
-
 import {
     getSellerOrders,
     updateOrderStatus,
 } from "../../api/order";
-import "../../styles/order.css";
-
-
 const NEXT_STEP = {
     Paid: {
         label: "Confirm Order",
@@ -35,7 +30,6 @@ const NEXT_STEP = {
         next: "Completed",
     },
 };
-
 const TABS = [
     "",
     "Pending",
@@ -47,16 +41,19 @@ const TABS = [
     "Completed",
     "Cancelled",
 ];
+const ORDERS_PER_PAGE = 15;
 
 export default function SellerOrders() {
     const qc = useQueryClient();
 
     const [statusFilter, setStatusFilter] = useState("");
+    const [page, setPage] = useState(1);
     const [trackingInputs, setTrackingInputs] = useState({});
     const [proofFiles, setProofFiles] = useState({});
     const [errMsg, setErrMsg] = useState("");
+    const [receiptOrder, setReceiptOrder] = useState(null);
 
-    // Fetch seller orders
+
     const {
         data,
         isLoading,
@@ -70,13 +67,17 @@ export default function SellerOrders() {
             ),
     });
 
-    // Update order status
+
     const statusMut = useMutation({
         mutationFn: ({ orderId, payload }) =>
             updateOrderStatus(orderId, payload),
 
-        onSuccess: () => {
+        onSuccess: (_data, variables) => {
             setErrMsg("");
+
+            if (variables.receiptOrder) {
+                setReceiptOrder(variables.receiptOrder);
+            }
 
             qc.invalidateQueries({
                 queryKey: ["seller-orders"],
@@ -91,11 +92,20 @@ export default function SellerOrders() {
         },
     });
 
-    // Advance order status
+    useEffect(() => {
+        if (!receiptOrder) return undefined;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") setReceiptOrder(null);
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [receiptOrder]);
+
     const handleAdvance = (ord, nextStatus) => {
         setErrMsg("");
 
-        // Complete order requires delivery proof
         if (nextStatus === "Completed") {
             const file = proofFiles[ord._id];
 
@@ -119,38 +129,45 @@ export default function SellerOrders() {
             return;
         }
 
-        // Update normal order status
         statusMut.mutate({
             orderId: ord._id,
             payload: {
                 status: nextStatus,
                 trackingCode: trackingInputs[ord._id] || "",
             },
+            receiptOrder: nextStatus === "Processing" ? ord : null,
         });
     };
 
-    // Extract orders
     const orders = data?.data || [];
+    const pageCount = Math.max(1, Math.ceil(orders.length / ORDERS_PER_PAGE));
+    const currentPage = Math.min(page, pageCount);
+    const visibleOrders = orders.slice(
+        (currentPage - 1) * ORDERS_PER_PAGE,
+        currentPage * ORDERS_PER_PAGE
+    );
 
     return (
         <div
             className="ord-page"
+            style={{ color: "#f8fafc" }}
         >
-            {/* Header */}
             <div className="ord-header">
                 <div>
                     <h1 style={{ margin: 0 }}>
                         Shop Orders
                     </h1>
 
-                    <p className="ord-subtitle">
+                    <p
+                        className="ord-subtitle"
+                        style={{ color: "#94a3b8" }}
+                    >
                         Confirm paid orders, pack &amp; hand off to
                         courier, and upload delivery proof to unlock payout.
                     </p>
                 </div>
             </div>
 
-            {/* Status Tabs */}
             <div className="ord-tabs">
                 {TABS.map((st) => (
                     <button
@@ -160,6 +177,7 @@ export default function SellerOrders() {
                             }`}
                         onClick={() => {
                             setStatusFilter(st);
+                            setPage(1);
                             setErrMsg("");
                         }}
                     >
@@ -168,14 +186,12 @@ export default function SellerOrders() {
                 ))}
             </div>
 
-            {/* Error Message */}
             {errMsg && (
                 <div className="ord-error">
                     {errMsg}
                 </div>
             )}
 
-            {/* Query Error */}
             {isError ? (
                 <div className="ord-error">
                     {error?.response?.data?.message ||
@@ -184,12 +200,15 @@ export default function SellerOrders() {
             ) : isLoading ? (
                 <p>Loading shop orders…</p>
             ) : orders.length === 0 ? (
-                <div className="ord-empty">
+                <div
+                    className="ord-empty"
+                    style={{ color: "#0f172a" }}
+                >
                     <h3>No shop orders found</h3>
                 </div>
             ) : (
-                <div className="ord-list">
-                    {orders.map((ord) => {
+                <div className="ord-list" key={`${statusFilter}-${currentPage}`}>
+                    {visibleOrders.map((ord) => {
                         const action = NEXT_STEP[ord.status];
 
                         const canCancel = ![
@@ -202,8 +221,8 @@ export default function SellerOrders() {
                             <div
                                 key={ord._id}
                                 className="ord-card"
+                                style={{ color: "#0f172a" }}
                             >
-                                {/* Order Header */}
                                 <div className="ord-card-top">
                                     <div>
                                         <strong>{ord.orderNo}</strong>
@@ -224,7 +243,6 @@ export default function SellerOrders() {
                                         </div>
                                     </div>
 
-                                    {/* Order Badges */}
                                     <div className="ord-badges">
                                         <span className="ord-badge">
                                             {ord.status}
@@ -256,7 +274,6 @@ export default function SellerOrders() {
                                     </div>
                                 </div>
 
-                                {/* Order Items */}
                                 <div className="ord-items">
                                     {(ord.items || []).map((item, idx) => (
                                         <div
@@ -268,7 +285,10 @@ export default function SellerOrders() {
 
                                                 {item.combinationKey && (
                                                     <span
-                                                        className="ord-item-variant"
+                                                        style={{
+                                                            color: "#64748b",
+                                                            fontSize: 12,
+                                                        }}
                                                     >
                                                         {" "}
                                                         ({item.combinationKey})
@@ -288,7 +308,6 @@ export default function SellerOrders() {
                                     ))}
                                 </div>
 
-                                {/* Shipping Information */}
                                 <div className="ord-card-bottom">
                                     <div className="ord-ship-info">
                                         <div>
@@ -327,12 +346,10 @@ export default function SellerOrders() {
                                             </div>
                                         )}
 
-                                        {/* Tracking Code */}
                                         {ord.status === "Processing" && (
                                             <div style={{ marginTop: 8 }}>
                                                 <input
                                                     type="text"
-                                                    className="seller-order__tracking-input"
                                                     placeholder="Enter courier tracking code..."
                                                     value={
                                                         trackingInputs[ord._id] || ""
@@ -343,15 +360,25 @@ export default function SellerOrders() {
                                                             [ord._id]: e.target.value,
                                                         }))
                                                     }
+                                                    style={{
+                                                        padding: "6px 10px",
+                                                        borderRadius: 6,
+                                                        border: "1px solid #cbd5e1",
+                                                        width: 240,
+                                                    }}
                                                 />
                                             </div>
                                         )}
 
-                                        {/* Delivery Proof Upload */}
                                         {ord.status === "Picked Up" && (
                                             <div style={{ marginTop: 8 }}>
                                                 <label
-                                                    className="seller-order__proof-label"
+                                                    style={{
+                                                        fontSize: 12,
+                                                        fontWeight: 700,
+                                                        display: "block",
+                                                        marginBottom: 4,
+                                                    }}
                                                 >
                                                     Upload Delivery Proof Photo
                                                     (Required):
@@ -371,7 +398,11 @@ export default function SellerOrders() {
 
                                                 {proofFiles[ord._id] && (
                                                     <div
-                                                        className="seller-order__proof-selected"
+                                                        style={{
+                                                            fontSize: 12,
+                                                            marginTop: 4,
+                                                            color: "#16a34a",
+                                                        }}
                                                     >
                                                         Selected:{" "}
                                                         {proofFiles[ord._id].name}
@@ -380,7 +411,6 @@ export default function SellerOrders() {
                                             </div>
                                         )}
 
-                                        {/* Uploaded Proof */}
                                         {ord.deliveryProof?.url && (
                                             <div style={{ marginTop: 6 }}>
                                                 <strong>Proof Uploaded:</strong>{" "}
@@ -396,7 +426,6 @@ export default function SellerOrders() {
                                         )}
                                     </div>
 
-                                    {/* Order Total and Actions */}
                                     <div className="ord-total-box">
                                         <div className="ord-total">
                                             Total: $
@@ -405,8 +434,14 @@ export default function SellerOrders() {
                                             ).toFixed(2)}
                                         </div>
 
-                                        <div className="ord-actions">
-                                            {/* Advance Status */}
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                gap: 8,
+                                                flexWrap: "wrap",
+                                                marginTop: 8,
+                                            }}
+                                        >
                                             {action && (
                                                 <button
                                                     type="button"
@@ -425,7 +460,16 @@ export default function SellerOrders() {
                                                 </button>
                                             )}
 
-                                            {/* Cancel Order */}
+                                            {ord.status === "Processing" && (
+                                                <button
+                                                        type="button"
+                                                        className="seller-order-receipt-trigger"
+                                                        onClick={() => setReceiptOrder(ord)}
+                                                >
+                                                        View Receipt
+                                                </button>
+                                            )}
+
                                             {canCancel && (
                                                 <button
                                                     type="button"
@@ -457,6 +501,151 @@ export default function SellerOrders() {
                             </div>
                         );
                     })}
+                </div>
+            )}
+
+            {!isLoading && !isError && orders.length > 0 && (
+                <footer className="admin-list-pagination">
+                    <div>
+                        <button
+                            type="button"
+                            disabled={currentPage <= 1}
+                            onClick={() => setPage(currentPage - 1)}
+                        >
+                            ‹ Prev
+                        </button>
+                        <span>
+                            {currentPage}/{pageCount}
+                        </span>
+                        <button
+                            type="button"
+                            disabled={currentPage >= pageCount}
+                            onClick={() => setPage(currentPage + 1)}
+                        >
+                            Next ›
+                        </button>
+                    </div>
+                </footer>
+            )}
+
+            {receiptOrder && (
+                <div
+                    className="seller-order-receipt-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setReceiptOrder(null);
+                        }
+                    }}
+                >
+                    <section
+                        className="seller-order-receipt-dialog"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="seller-order-receipt-title"
+                    >
+                        <div className="seller-order-receipt-actions">
+                            <button
+                                type="button"
+                                className="seller-order-receipt-close"
+                                onClick={() => setReceiptOrder(null)}
+                            >
+                                Close
+                            </button>
+                            <button
+                                type="button"
+                                className="seller-order-receipt-print"
+                                onClick={() => window.print()}
+                            >
+                                Print Receipt
+                            </button>
+                        </div>
+
+                        <article className="seller-order-receipt">
+                            <header className="seller-order-receipt-header">
+                                <div>
+                                    <h2 id="seller-order-receipt-title">ShopL</h2>
+                                    <p>Order packing receipt</p>
+                                </div>
+                                <div>
+                                    <strong>Order {receiptOrder.orderNo}</strong>
+                                    <span>
+                                        {new Date(receiptOrder.createdAt).toLocaleString()}
+                                    </span>
+                                </div>
+                            </header>
+
+                            <section className="seller-order-receipt-recipient">
+                                <h3>Ship to</h3>
+                                <strong>
+                                    {receiptOrder.shippingAddress?.recipientName || "—"}
+                                </strong>
+                                <span>
+                                    {receiptOrder.shippingAddress?.phone || "—"}
+                                </span>
+                                <span>
+                                    {[
+                                        receiptOrder.shippingAddress?.street,
+                                        receiptOrder.shippingAddress?.province,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(", ") || "—"}
+                                </span>
+                            </section>
+
+                            <table className="seller-order-receipt-items">
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Qty</th>
+                                        <th>Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(receiptOrder.items || []).map((item, index) => (
+                                        <tr key={item._id || index}>
+                                            <td>
+                                                <strong>{item.name}</strong>
+                                                {item.combinationKey && (
+                                                    <span>{item.combinationKey}</span>
+                                                )}
+                                            </td>
+                                            <td>{item.quantity}</td>
+                                            <td>
+                                                ${Number(item.total || 0).toFixed(2)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+
+                            {receiptOrder.note && (
+                                <p className="seller-order-receipt-note">
+                                    <strong>Order note:</strong> {receiptOrder.note}
+                                </p>
+                            )}
+
+                            <div className="seller-order-receipt-summary">
+                                <span>
+                                    Shipping ({receiptOrder.deliveryCompany?.name || "Courier"})
+                                </span>
+                                <strong>
+                                    ${Number(receiptOrder.shippingFee || 0).toFixed(2)}
+                                </strong>
+                                {receiptOrder.trackingCode && (
+                                    <>
+                                        <span>Tracking code</span>
+                                        <strong>{receiptOrder.trackingCode}</strong>
+                                    </>
+                                )}
+                                <span className="seller-order-receipt-total-label">
+                                    Order total
+                                </span>
+                                <strong className="seller-order-receipt-total">
+                                    ${Number(receiptOrder.totalAmount || 0).toFixed(2)}
+                                </strong>
+                            </div>
+                        </article>
+                    </section>
                 </div>
             )}
         </div>

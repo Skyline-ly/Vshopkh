@@ -21,11 +21,12 @@ const PRODUCT_TABS = [
   { value: "trash", label: "Trash" },
 ];
 
+const PRODUCTS_PER_PAGE = 15;
+
 export default function MyProducts() {
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
   const [errMsg, setErrMsg] = useState("");
   const qc = useQueryClient();
 
@@ -52,15 +53,15 @@ export default function MyProducts() {
       product.brand?.name,
     ].some((value) => value?.toLowerCase().includes(searchTerm));
   });
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / perPage));
+  const pageCount = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE)
+  );
   const currentPage = Math.min(page, pageCount);
   const visibleProducts = filteredProducts.slice(
-    (currentPage - 1) * perPage,
-    currentPage * perPage
+    (currentPage - 1) * PRODUCTS_PER_PAGE,
+    currentPage * PRODUCTS_PER_PAGE
   );
-  const firstResult =
-    filteredProducts.length === 0 ? 0 : (currentPage - 1) * perPage + 1;
-  const lastResult = Math.min(currentPage * perPage, filteredProducts.length);
 
   const handleError = (err) =>
     setErrMsg(err.response?.data?.message || "Action failed");
@@ -312,33 +313,10 @@ export default function MyProducts() {
       </div>
 
       {filteredProducts.length > 0 && (
-        <footer className="seller-my-products__pagination">
-          <div className="seller-my-products__page-info">
-            <span>
-              Showing {firstResult}–{lastResult} of {filteredProducts.length}{" "}
-              products
-            </span>
-            <label>
-              Rows per page
-              <select
-                value={perPage}
-                onChange={(event) => {
-                  setPerPage(Number(event.target.value));
-                  setPage(1);
-                }}
-              >
-                {[10, 15, 25, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="seller-my-products__page-controls">
+        <footer className="admin-list-pagination seller-my-products__pagination">
+          <div>
             <button
               type="button"
-              aria-label="Previous page"
               disabled={currentPage <= 1}
               onClick={() => setPage(currentPage - 1)}
             >
@@ -349,7 +327,6 @@ export default function MyProducts() {
             </span>
             <button
               type="button"
-              aria-label="Next page"
               disabled={currentPage >= pageCount}
               onClick={() => setPage(currentPage + 1)}
             >

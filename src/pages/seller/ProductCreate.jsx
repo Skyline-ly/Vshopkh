@@ -3,10 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import api from "../../api/axios";
 import "../../styles/sellerFlow.css";
-
 export default function ProductCreate() {
   const navigate = useNavigate();
-
   const [categoryId, setCategoryId] = useState("");
   const [productTypeId, setProductTypeId] = useState("");
   const [brandId, setBrandId] = useState("");
@@ -15,7 +13,6 @@ export default function ProductCreate() {
   const [description, setDescription] = useState("");
   const [errMsg, setErrMsg] = useState("");
 
-  // 1. Fetch Categories
   const { data: catRes } = useQuery({
     queryKey: ["public-categories"],
     queryFn: () =>
@@ -24,7 +21,7 @@ export default function ProductCreate() {
         .then((r) => r.data),
   });
 
-  // 2. Fetch Product Types (only after Category is selected)
+
   const { data: ptRes } = useQuery({
     queryKey: ["public-product-types", categoryId],
     queryFn: () =>
@@ -36,7 +33,6 @@ export default function ProductCreate() {
     enabled: Boolean(categoryId),
   });
 
-  // 3. Fetch Brands (only after Product Type is selected)
   const { data: brandsRes } = useQuery({
     queryKey: ["public-brands", productTypeId],
     queryFn: () =>
@@ -127,7 +123,6 @@ export default function ProductCreate() {
         className="seller-product-create__form"
       >
         <div className="seller-product-create__grid">
-          {/* 1. Category */}
           <div className="seller-product-create__field">
             <label htmlFor="seller-product-category">1. Category *</label>
             <select
@@ -146,7 +141,6 @@ export default function ProductCreate() {
             </select>
           </div>
 
-          {/* 2. Product Type */}
           <div className="seller-product-create__field">
             <label htmlFor="seller-product-type">2. Product Type *</label>
             <select
@@ -168,7 +162,6 @@ export default function ProductCreate() {
             </select>
           </div>
 
-          {/* 3. Brand */}
           <div className="seller-product-create__field">
             <label htmlFor="seller-product-brand">3. Brand *</label>
             <select
@@ -191,7 +184,6 @@ export default function ProductCreate() {
           </div>
         </div>
 
-        {/* Auto-Loaded Brand Specification Fields */}
         {specifications.length > 0 && (
           <section className="seller-product-create__specifications">
             <h2>
