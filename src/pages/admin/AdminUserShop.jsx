@@ -27,7 +27,7 @@ export default function AdminUserShops() {
       page,
     ],
     queryFn: async () => {
-      const params = { search, page, limit: 15 };
+      const params = { search, page, limit: 20 };
       if (statusFilter) params.status = statusFilter;
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
@@ -39,6 +39,10 @@ export default function AdminUserShops() {
 
   const shops = shopsResult?.shops || [];
   const pages = shopsResult?.pages || 1;
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pages) },
+    (_, index) => Math.max(1, Math.min(page - 2, pages - 4)) + index
+  );
   const error = queryError
     ? queryError.response?.data?.message || "Failed to load user shops"
     : "";
@@ -71,7 +75,19 @@ export default function AdminUserShops() {
           ))}
         </div>
 
-        <label className="aa-search-wrap">
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
+        <label className="aa-search-wrap admin-user-shops-search">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"
@@ -85,18 +101,6 @@ export default function AdminUserShops() {
             aria-label="Search seller username or email"
           />
         </label>
-        <DateRangeFilter
-          startDate={startDate}
-          endDate={endDate}
-          onStartDateChange={(value) => {
-            setStartDate(value);
-            setPage(1);
-          }}
-          onEndDateChange={(value) => {
-            setEndDate(value);
-            setPage(1);
-          }}
-        />
       </div>
 
       {error && <div className="aa-alert-error">{error}</div>}
@@ -171,8 +175,10 @@ export default function AdminUserShops() {
             </table>
           )}
         </div>
+      </div>
 
-        <footer className="aa-shops-pagination">
+      {!loading && !error && shops.length > 0 && (
+        <footer className="admin-list-pagination">
           <div>
             <button
               type="button"
@@ -182,9 +188,18 @@ export default function AdminUserShops() {
             >
               ‹
             </button>
-            <span>
-              {page}/{pages}
-            </span>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+                disabled={loading}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
               type="button"
               aria-label="Next page"
@@ -195,7 +210,7 @@ export default function AdminUserShops() {
             </button>
           </div>
         </footer>
-      </div>
+      )}
     </div>
   );
 }

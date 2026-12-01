@@ -222,7 +222,7 @@ export default function ChatPage() {
   });
 
   return (
-    <div className="chat-shell">
+    <div className={`chat-shell${!activeId ? " chat-shell--inbox" : ""}`}>
 
       {/* ACCOUNT LIST SCREEN */}
       {!activeId && (
@@ -240,11 +240,19 @@ export default function ChatPage() {
                 placeholder="Search conversations..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search conversations"
               />
             </div>
           </div>
 
           <div className="chat-convo-list">
+            {!convosLoading && filteredConversations.length > 0 && (
+              <div className="chat-convo-table-head" aria-hidden="true">
+                <span>Contact</span>
+                <span>Last message</span>
+                <span>Unread</span>
+              </div>
+            )}
 
             {convosLoading ? (
               <p className="chat-muted">
@@ -294,24 +302,21 @@ export default function ChatPage() {
                       setActiveId(c._id);
                     }}
                   >
-                    <div className="chat-convo-avatar">
-                      {username.charAt(0).toUpperCase()}
+                    <div className="chat-convo-person">
+                      <div className="chat-convo-avatar">
+                        {username.charAt(0).toUpperCase()}
+                      </div>
+                      <strong>{username}</strong>
                     </div>
 
-                    <div className="chat-convo-content">
-                      <div className="chat-convo-top">
-                        <strong>{username}</strong>
+                    <div className="chat-convo-preview">
+                      {c.lastMessage || "No messages yet"}
+                    </div>
 
-                        {unread > 0 && (
-                          <span className="chat-unread-badge">
-                            {unread}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="chat-convo-preview">
-                        {c.lastMessage || "No messages yet"}
-                      </div>
+                    <div className="chat-convo-unread">
+                      {unread > 0 && (
+                        <span className="chat-unread-badge">{unread}</span>
+                      )}
                     </div>
                   </button>
                 );

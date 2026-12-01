@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import "../styles/adminSelect.css";
 
 export default function AdminSelect({
@@ -70,7 +70,10 @@ export default function AdminSelect({
     if (!isOpen) return undefined;
 
     const handlePointerDown = (event) => {
-      if (!wrapperRef.current?.contains(event.target)) {
+      if (
+        !wrapperRef.current?.contains(event.target) &&
+        !menuRef.current?.contains(event.target)
+      ) {
         closeMenu();
       }
     };
@@ -92,7 +95,7 @@ export default function AdminSelect({
 
   useEffect(() => {
     if (isOpen) {
-      optionRefs.current[activeIndex]?.focus();
+      optionRefs.current[activeIndex]?.focus({ preventScroll: true });
     }
   }, [activeIndex, isOpen]);
 
@@ -183,11 +186,19 @@ export default function AdminSelect({
                 role="option"
                 aria-selected={option.value === value}
                 tabIndex={activeIndex === index ? 0 : -1}
-                onMouseEnter={() => setActiveIndex(index)}
+                onPointerMove={(event) => {
+                  if (event.pointerType === "mouse") setActiveIndex(index);
+                }}
                 onClick={() => chooseOption(option)}
                 onKeyDown={(event) => handleOptionKeyDown(event, index)}
               >
-                {option.label}
+                <span
+                  className="admin-select-option__indicator"
+                  aria-hidden="true"
+                >
+                  {option.value === value ? <Check size={14} /> : null}
+                </span>
+                <span>{option.label}</span>
               </button>
             ))}
           </div>,

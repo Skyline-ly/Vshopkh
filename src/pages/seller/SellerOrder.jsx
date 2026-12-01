@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
     useQuery,
     useMutation,
@@ -8,6 +8,7 @@ import {
     getSellerOrders,
     updateOrderStatus,
 } from "../../api/order";
+import DateRangeFilter from "../../components/DateRangeFilter";
 const NEXT_STEP = {
     Paid: {
         label: "Confirm Order",
@@ -41,13 +42,18 @@ const TABS = [
     "Completed",
     "Cancelled",
 ];
-const ORDERS_PER_PAGE = 15;
+const ORDERS_PER_PAGE = 20;
+const EMPTY_ORDERS = [];
 
 export default function SellerOrders() {
     const qc = useQueryClient();
 
     const [statusFilter, setStatusFilter] = useState("");
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
     const [page, setPage] = useState(1);
+    const [expandedOrderId, setExpandedOrderId] = useState(null);
     const [trackingInputs, setTrackingInputs] = useState({});
     const [proofFiles, setProofFiles] = useState({});
     const [errMsg, setErrMsg] = useState("");
@@ -60,11 +66,13 @@ export default function SellerOrders() {
         isError,
         error,
     } = useQuery({
-        queryKey: ["seller-orders", statusFilter],
+            queryKey: ["seller-orders", statusFilter, startDate, endDate],
         queryFn: () =>
-            getSellerOrders(
-                statusFilter ? { status: statusFilter } : {}
-            ),
+                getSellerOrders({
+                    ...(statusFilter ? { status: statusFilter } : {}),
+                    ...(startDate ? { startDate } : {}),
+                    ...(endDate ? { endDate } : {}),
+                }),
     });
 
 
@@ -139,17 +147,43 @@ export default function SellerOrders() {
         });
     };
 
-    const orders = data?.data || [];
-    const pageCount = Math.max(1, Math.ceil(orders.length / ORDERS_PER_PAGE));
+    const orders = data?.data || EMPTY_ORDERS;
+    const filteredOrders = useMemo(() => {
+        const query = searchTerm.trim().toLowerCase();
+        if (!query) return orders;
+
+        return orders.filter((order) =>
+            [
+                order.orderNo,
+                order.user?.username,
+                order.user?.email,
+                ...(order.items || []).map((item) => item.name),
+            ]
+                .filter(Boolean)
+                .some((value) => String(value).toLowerCase().includes(query))
+        );
+    }, [orders, searchTerm]);
+    const hasActiveFilters = Boolean(
+        searchTerm.trim() || startDate || endDate || statusFilter
+    );
+    const pageCount = Math.max(
+        1,
+        Math.ceil(filteredOrders.length / ORDERS_PER_PAGE)
+    );
     const currentPage = Math.min(page, pageCount);
-    const visibleOrders = orders.slice(
+    const pageNumbers = Array.from(
+        { length: Math.min(5, pageCount) },
+        (_, index) =>
+            Math.max(1, Math.min(currentPage - 2, pageCount - 4)) + index
+    );
+    const visibleOrders = filteredOrders.slice(
         (currentPage - 1) * ORDERS_PER_PAGE,
         currentPage * ORDERS_PER_PAGE
     );
 
     return (
         <div
-            className="ord-page"
+            className="ord-page admin-orders-page seller-orders-page"
             style={{ color: "#f8fafc" }}
         >
             <div className="ord-header">
@@ -168,22 +202,50 @@ export default function SellerOrders() {
                 </div>
             </div>
 
-            <div className="ord-tabs">
-                {TABS.map((st) => (
-                    <button
-                        key={st || "all"}
-                        type="button"
-                        className={`ord-tab ${statusFilter === st ? "active" : ""
-                            }`}
-                        onClick={() => {
-                            setStatusFilter(st);
+            <div className="ord-filter-toolbar">
+                <div className="ord-tabs">
+                    {TABS.map((st) => (
+                        <button
+                            key={st || "all"}
+                            type="button"
+                            className={`ord-tab ${statusFilter === st ? "active" : ""}`}
+                            onClick={() => {
+                                setStatusFilter(st);
+                                setPage(1);
+                                setErrMsg("");
+                            }}
+                        >
+                            {st || "All"}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <div className="admin-orders-table-toolbar">
+                <DateRangeFilter
+                    startDate={startDate}
+                    endDate={endDate}
+                    onStartDateChange={(value) => {
+                        setStartDate(value);
+                        setPage(1);
+                    }}
+                    onEndDateChange={(value) => {
+                        setEndDate(value);
+                        setPage(1);
+                    }}
+                />
+                <label className="admin-orders-search">
+                    <span className="sr-only">Search orders, customers, and items</span>
+                    <input
+                        type="search"
+                        value={searchTerm}
+                        placeholder="Search orders, customers, or items"
+                        onChange={(event) => {
+                            setSearchTerm(event.target.value);
                             setPage(1);
-                            setErrMsg("");
                         }}
-                    >
-                        {st || "All"}
-                    </button>
-                ))}
+                    />
+                </label>
             </div>
 
             {errMsg && (
@@ -199,330 +261,276 @@ export default function SellerOrders() {
                 </div>
             ) : isLoading ? (
                 <p>Loading shop orders…</p>
-            ) : orders.length === 0 ? (
-                <div
-                    className="ord-empty"
-                    style={{ color: "#0f172a" }}
-                >
-                    <h3>No shop orders found</h3>
+            ) : filteredOrders.length === 0 ? (
+                <div className="ord-empty">
+                    <h3>
+                        {hasActiveFilters
+                            ? "No orders match your filters"
+                            : "No shop orders found"}
+                    </h3>
                 </div>
             ) : (
-                <div className="ord-list" key={`${statusFilter}-${currentPage}`}>
-                    {visibleOrders.map((ord) => {
-                        const action = NEXT_STEP[ord.status];
+                <div className="admin-orders-results">
+                    <div className="admin-orders-table-wrap">
+                        <table className="admin-orders-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Order ID</th>
+                                    <th scope="col">Customer</th>
+                                    <th scope="col">Items</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Payment</th>
+                                    <th scope="col">Total Price</th>
+                                    <th scope="col">Creation Date</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {visibleOrders.map((ord) => {
+                                    const action = NEXT_STEP[ord.status];
+                                    const canCancel = ![
+                                        "Picked Up",
+                                        "Completed",
+                                        "Cancelled",
+                                    ].includes(ord.status);
+                                    const isExpanded = expandedOrderId === ord._id;
+                                    const statusTone = [
+                                        "Completed",
+                                        "Picked Up",
+                                        "Paid",
+                                    ].includes(ord.status)
+                                        ? "is-success"
+                                        : [
+                                            "Confirmed",
+                                            "Processing",
+                                            "Ready for Pickup",
+                                        ].includes(ord.status)
+                                            ? "is-info"
+                                            : ord.status === "Cancelled"
+                                                ? "is-cancelled"
+                                                : "";
 
-                        const canCancel = ![
-                            "Picked Up",
-                            "Completed",
-                            "Cancelled",
-                        ].includes(ord.status);
-
-                        return (
-                            <div
-                                key={ord._id}
-                                className="ord-card"
-                                style={{ color: "#0f172a" }}
-                            >
-                                <div className="ord-card-top">
-                                    <div>
-                                        <strong>{ord.orderNo}</strong>
-                                        {" · Buyer: "}
-
-                                        <span>
-                                            {ord.user?.username}
-                                        </span>
-
-                                        {" ("}
-                                        {ord.user?.email}
-                                        {")"}
-
-                                        <div className="ord-date">
-                                            {new Date(
-                                                ord.createdAt
-                                            ).toLocaleString()}
-                                        </div>
-                                    </div>
-
-                                    <div className="ord-badges">
-                                        <span className="ord-badge">
-                                            {ord.status}
-                                        </span>
-
-                                        <span
-                                            className={`ord-pay-badge ${ord.payment?.status === "paid"
-                                                    ? "paid"
-                                                    : "unpaid"
-                                                }`}
-                                        >
-                                            KHQR ({ord.payment?.status || "unpaid"})
-                                        </span>
-
-                                        {ord.status === "Completed" && (
-                                            <span
-                                                className={`ord-pay-badge ${ord.payoutStatus === "paid"
-                                                        ? "paid"
-                                                        : "unpaid"
-                                                    }`}
-                                            >
-                                                Payout:{" "}
-                                                {ord.payoutStatus?.replace(
-                                                    "_",
-                                                    " "
-                                                ) || "pending"}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="ord-items">
-                                    {(ord.items || []).map((item, idx) => (
-                                        <div
-                                            key={item._id || idx}
-                                            className="ord-item-row"
-                                        >
-                                            <div>
-                                                <strong>{item.name}</strong>
-
-                                                {item.combinationKey && (
-                                                    <span
-                                                        style={{
-                                                            color: "#64748b",
-                                                            fontSize: 12,
-                                                        }}
-                                                    >
-                                                        {" "}
-                                                        ({item.combinationKey})
+                                    return (
+                                        <Fragment key={ord._id}>
+                                            <tr>
+                                                <td className="admin-orders-id">
+                                                    {ord.orderNo}
+                                                </td>
+                                                <td>
+                                                    <strong>{ord.user?.username || "—"}</strong>
+                                                    {ord.user?.email && (
+                                                        <small className="seller-orders-email">
+                                                            {ord.user.email}
+                                                        </small>
+                                                    )}
+                                                </td>
+                                                <td>{(ord.items || []).length}</td>
+                                                <td>
+                                                    <span className={`admin-orders-status ${statusTone}`}>
+                                                        {ord.status}
                                                     </span>
-                                                )}
-
-                                                {" "}× {item.quantity}
-                                            </div>
-
-                                            <span>
-                                                $
-                                                {Number(
-                                                    item.total || 0
-                                                ).toFixed(2)}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="ord-card-bottom">
-                                    <div className="ord-ship-info">
-                                        <div>
-                                            <strong>Courier:</strong>{" "}
-                                            {ord.deliveryCompany?.name || "N/A"}
-                                            {" ($"}
-                                            {Number(
-                                                ord.shippingFee || 0
-                                            ).toFixed(2)}
-                                            {")"}
-
-                                            {ord.trackingCode && (
-                                                <>
-                                                    {" · Tracking: "}
-                                                    {ord.trackingCode}
-                                                </>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <strong>Deliver to:</strong>{" "}
-                                            {ord.shippingAddress?.recipientName}
-                                            {" ("}
-                                            {ord.shippingAddress?.phone}
-                                            {") — "}
-                                            {ord.shippingAddress?.street}
-                                            {ord.shippingAddress?.province
-                                              ? `, ${ord.shippingAddress.province}`
-                                              : ""}
-                                        </div>
-
-                                        {ord.note && (
-                                            <div>
-                                                <strong>Note:</strong>{" "}
-                                                {ord.note}
-                                            </div>
-                                        )}
-
-                                        {ord.status === "Processing" && (
-                                            <div style={{ marginTop: 8 }}>
-                                                <input
-                                                    type="text"
-                                                    placeholder="Enter courier tracking code..."
-                                                    value={
-                                                        trackingInputs[ord._id] || ""
-                                                    }
-                                                    onChange={(e) =>
-                                                        setTrackingInputs((prev) => ({
-                                                            ...prev,
-                                                            [ord._id]: e.target.value,
-                                                        }))
-                                                    }
-                                                    style={{
-                                                        padding: "6px 10px",
-                                                        borderRadius: 6,
-                                                        border: "1px solid #cbd5e1",
-                                                        width: 240,
-                                                    }}
-                                                />
-                                            </div>
-                                        )}
-
-                                        {ord.status === "Picked Up" && (
-                                            <div style={{ marginTop: 8 }}>
-                                                <label
-                                                    style={{
-                                                        fontSize: 12,
-                                                        fontWeight: 700,
-                                                        display: "block",
-                                                        marginBottom: 4,
-                                                    }}
-                                                >
-                                                    Upload Delivery Proof Photo
-                                                    (Required):
-                                                </label>
-
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    onChange={(e) =>
-                                                        setProofFiles((prev) => ({
-                                                            ...prev,
-                                                            [ord._id]:
-                                                                e.target.files?.[0] || null,
-                                                        }))
-                                                    }
-                                                />
-
-                                                {proofFiles[ord._id] && (
-                                                    <div
-                                                        style={{
-                                                            fontSize: 12,
-                                                            marginTop: 4,
-                                                            color: "#16a34a",
-                                                        }}
+                                                    {ord.status === "Completed" && (
+                                                        <small className="seller-orders-payout">
+                                                            Payout: {ord.payoutStatus?.replace("_", " ") || "pending"}
+                                                        </small>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    <span className="admin-orders-payment">
+                                                        {ord.payment?.method || "KHQR"}
+                                                    </span>
+                                                    <span
+                                                        className={`admin-orders-payment-state ${ord.payment?.status === "paid" ? "is-paid" : ""}`}
                                                     >
-                                                        Selected:{" "}
-                                                        {proofFiles[ord._id].name}
+                                                        {ord.payment?.status || "unpaid"}
+                                                    </span>
+                                                </td>
+                                                <td className="admin-orders-total">
+                                                    ${Number(ord.totalAmount || 0).toFixed(2)}
+                                                </td>
+                                                <td>
+                                                    {new Date(ord.createdAt).toLocaleDateString()}
+                                                </td>
+                                                <td>
+                                                    <div className="admin-orders-actions">
+                                                        <button
+                                                            type="button"
+                                                            aria-expanded={isExpanded}
+                                                            onClick={() =>
+                                                                setExpandedOrderId(
+                                                                    isExpanded ? null : ord._id
+                                                                )
+                                                            }
+                                                        >
+                                                            {isExpanded ? "Hide" : "Details"}
+                                                        </button>
+                                                        {canCancel && (
+                                                            <button
+                                                                type="button"
+                                                                className="admin-orders-cancel-button"
+                                                                disabled={statusMut.isPending}
+                                                                onClick={() => {
+                                                                    if (window.confirm("Cancel this order?")) {
+                                                                        setErrMsg("");
+                                                                        statusMut.mutate({
+                                                                            orderId: ord._id,
+                                                                            payload: { status: "Cancelled" },
+                                                                        });
+                                                                    }
+                                                                }}
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        )}
                                                     </div>
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {ord.deliveryProof?.url && (
-                                            <div style={{ marginTop: 6 }}>
-                                                <strong>Proof Uploaded:</strong>{" "}
-
-                                                <a
-                                                    href={ord.deliveryProof.url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                >
-                                                    View Delivery Proof
-                                                </a>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="ord-total-box">
-                                        <div className="ord-total">
-                                            Total: $
-                                            {Number(
-                                                ord.totalAmount || 0
-                                            ).toFixed(2)}
-                                        </div>
-
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                gap: 8,
-                                                flexWrap: "wrap",
-                                                marginTop: 8,
-                                            }}
-                                        >
-                                            {action && (
-                                                <button
-                                                    type="button"
-                                                    className="btn-ord-primary"
-                                                    disabled={statusMut.isPending}
-                                                    onClick={() =>
-                                                        handleAdvance(
-                                                            ord,
-                                                            action.next
-                                                        )
-                                                    }
-                                                >
-                                                    {statusMut.isPending
-                                                        ? "Updating..."
-                                                        : action.label}
-                                                </button>
+                                                </td>
+                                            </tr>
+                                            {isExpanded && (
+                                                <tr className="admin-orders-details-row">
+                                                    <td colSpan={8}>
+                                                        <div className="admin-orders-details seller-orders-details">
+                                                            <div>
+                                                                <h3>Order items</h3>
+                                                                <ul>
+                                                                    {(ord.items || []).map((item, index) => (
+                                                                        <li key={item._id || index}>
+                                                                            <span>
+                                                                                <strong>{item.name}</strong>
+                                                                                {item.combinationKey && ` (${item.combinationKey})`}
+                                                                                {" × "}{item.quantity}
+                                                                            </span>
+                                                                            <span>${Number(item.total || 0).toFixed(2)}</span>
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                                {ord.note && <p><strong>Note:</strong> {ord.note}</p>}
+                                                            </div>
+                                                            <div>
+                                                                <h3>Delivery details</h3>
+                                                                <p>
+                                                                    <strong>Courier:</strong> {ord.deliveryCompany?.name || "N/A"}
+                                                                    {" · Shipping: $"}{Number(ord.shippingFee || 0).toFixed(2)}
+                                                                </p>
+                                                                {ord.trackingCode && (
+                                                                    <p><strong>Tracking:</strong> {ord.trackingCode}</p>
+                                                                )}
+                                                                <p>
+                                                                    <strong>Deliver to:</strong>{" "}
+                                                                    {[
+                                                                        ord.shippingAddress?.recipientName,
+                                                                        ord.shippingAddress?.phone,
+                                                                        ord.shippingAddress?.street,
+                                                                        ord.shippingAddress?.province,
+                                                                    ].filter(Boolean).join(", ") || "—"}
+                                                                </p>
+                                                                {ord.deliveryProof?.url && (
+                                                                    <p>
+                                                                        <strong>Proof uploaded:</strong>{" "}
+                                                                        <a href={ord.deliveryProof.url} target="_blank" rel="noreferrer">
+                                                                            View delivery proof
+                                                                        </a>
+                                                                    </p>
+                                                                )}
+                                                                {ord.status === "Processing" && (
+                                                                    <label className="seller-orders-field">
+                                                                        Tracking code
+                                                                        <input
+                                                                            type="text"
+                                                                            placeholder="Enter courier tracking code"
+                                                                            value={trackingInputs[ord._id] || ""}
+                                                                            onChange={(event) =>
+                                                                                setTrackingInputs((previous) => ({
+                                                                                    ...previous,
+                                                                                    [ord._id]: event.target.value,
+                                                                                }))
+                                                                            }
+                                                                        />
+                                                                    </label>
+                                                                )}
+                                                                {ord.status === "Picked Up" && (
+                                                                    <label className="seller-orders-field">
+                                                                        Delivery proof photo (required)
+                                                                        <input
+                                                                            type="file"
+                                                                            accept="image/*"
+                                                                            onChange={(event) =>
+                                                                                setProofFiles((previous) => ({
+                                                                                    ...previous,
+                                                                                    [ord._id]: event.target.files?.[0] || null,
+                                                                                }))
+                                                                            }
+                                                                        />
+                                                                        {proofFiles[ord._id] && (
+                                                                            <small>Selected: {proofFiles[ord._id].name}</small>
+                                                                        )}
+                                                                    </label>
+                                                                )}
+                                                                <div className="seller-orders-detail-actions">
+                                                                    {action && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="btn-ord-primary"
+                                                                            disabled={statusMut.isPending}
+                                                                            onClick={() => handleAdvance(ord, action.next)}
+                                                                        >
+                                                                            {statusMut.isPending ? "Updating..." : action.label}
+                                                                        </button>
+                                                                    )}
+                                                                    {ord.status === "Processing" && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="seller-order-receipt-trigger"
+                                                                            onClick={() => setReceiptOrder(ord)}
+                                                                        >
+                                                                            View Receipt
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
                                             )}
-
-                                            {ord.status === "Processing" && (
-                                                <button
-                                                        type="button"
-                                                        className="seller-order-receipt-trigger"
-                                                        onClick={() => setReceiptOrder(ord)}
-                                                >
-                                                        View Receipt
-                                                </button>
-                                            )}
-
-                                            {canCancel && (
-                                                <button
-                                                    type="button"
-                                                    className="btn-ord-cancel"
-                                                    disabled={statusMut.isPending}
-                                                    onClick={() => {
-                                                        if (
-                                                            window.confirm(
-                                                                "Cancel this order?"
-                                                            )
-                                                        ) {
-                                                            setErrMsg("");
-
-                                                            statusMut.mutate({
-                                                                orderId: ord._id,
-                                                                payload: {
-                                                                    status: "Cancelled",
-                                                                },
-                                                            });
-                                                        }
-                                                    }}
-                                                >
-                                                    Cancel
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
+                                        </Fragment>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
-            {!isLoading && !isError && orders.length > 0 && (
-                <footer className="admin-list-pagination">
-                    <div>
+            {!isLoading && !isError && filteredOrders.length > 0 && (
+                <footer className="admin-orders-pagination">
+                    <span>
+                        Page {currentPage} of {pageCount}
+                    </span>
+                    <div className="admin-orders-page-buttons">
                         <button
                             type="button"
+                            aria-label="Previous page"
                             disabled={currentPage <= 1}
                             onClick={() => setPage(currentPage - 1)}
                         >
-                            ‹ Prev
+                            ‹
                         </button>
-                        <span>
-                            {currentPage}/{pageCount}
-                        </span>
+                        {pageNumbers.map((pageNumber) => (
+                            <button
+                                key={pageNumber}
+                                type="button"
+                                aria-current={pageNumber === currentPage ? "page" : undefined}
+                                onClick={() => setPage(pageNumber)}
+                            >
+                                {pageNumber}
+                            </button>
+                        ))}
                         <button
                             type="button"
+                            aria-label="Next page"
                             disabled={currentPage >= pageCount}
                             onClick={() => setPage(currentPage + 1)}
                         >
-                            Next ›
+                            ›
                         </button>
                     </div>
                 </footer>

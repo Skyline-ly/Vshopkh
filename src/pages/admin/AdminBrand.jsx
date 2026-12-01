@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import AdminSelect from "../../components/AdminSelect";
 import api from "../../api/axios";
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20;
 export default function AdminBrands() {
   const qc = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -144,6 +144,11 @@ export default function AdminBrands() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pageCount) },
+    (_, index) =>
+      Math.max(1, Math.min(currentPage - 2, pageCount - 4)) + index
+  );
 
   return (
     <div className="admin-brands-page">
@@ -156,26 +161,9 @@ export default function AdminBrands() {
             fill out when choosing that brand.
           </p>
         </div>
-        <button
-          type="button"
-          className="admin-brand-primary-button"
-          onClick={openCreateModal}
-        >
-          + New Brand
-        </button>
       </div>
 
       <div className="admin-brands-toolbar">
-        <input
-          type="search"
-          className="admin-brand-search"
-          placeholder="Search brand or specification..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
         <AdminSelect
           className="admin-brand-filter"
           value={productTypeFilter}
@@ -192,6 +180,23 @@ export default function AdminBrands() {
               label: pt.name,
             })),
           ]}
+        />
+        <button
+          type="button"
+          className="admin-brand-primary-button"
+          onClick={openCreateModal}
+        >
+          + New Brand
+        </button>
+        <input
+          type="search"
+          className="admin-brand-search"
+          placeholder="Search brand or specification..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
       </div>
 
@@ -421,26 +426,34 @@ export default function AdminBrands() {
           <div>
             <button
               type="button"
+              aria-label="Previous page"
               disabled={currentPage <= 1}
               onClick={() =>
                 setPage(currentPage - 1)
               }
             >
-              ‹ Prev
+              ‹
             </button>
-
-            <span>
-              {currentPage}/{pageCount}
-            </span>
-
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === currentPage ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
               type="button"
+              aria-label="Next page"
               disabled={currentPage >= pageCount}
               onClick={() =>
                 setPage(currentPage + 1)
               }
             >
-              Next ›
+              ›
             </button>
           </div>
         </div>

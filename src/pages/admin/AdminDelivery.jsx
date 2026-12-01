@@ -3,8 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import api from "../../api/axios";
 
-const PAGE_SIZE = 15;
-
 export default function AdminDeliveries() {
   const qc = useQueryClient();
   const [name, setName] = useState("");
@@ -12,7 +10,6 @@ export default function AdminDeliveries() {
   const [estimatedDays, setEstimatedDays] = useState("1–2 days");
   const [editingId, setEditingId] = useState(null);
   const [errMsg, setErrMsg] = useState("");
-  const [page, setPage] = useState(1);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-deliveries"],
@@ -20,12 +17,6 @@ export default function AdminDeliveries() {
   });
 
   const companies = data?.data || [];
-  const pageCount = Math.max(1, Math.ceil(companies.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-  const visibleCompanies = companies.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
   const saveMut = useMutation({
     mutationFn: () => {
       const payload = { name, fee: Number(fee), estimatedDays };
@@ -39,7 +30,6 @@ export default function AdminDeliveries() {
       setEstimatedDays("1–2 days");
       setEditingId(null);
       setErrMsg("");
-      setPage(1);
       qc.invalidateQueries({ queryKey: ["admin-deliveries"] });
     },
     onError: (err) => setErrMsg(err.response?.data?.message || "Failed to save"),
@@ -119,7 +109,7 @@ export default function AdminDeliveries() {
               </tr>
             </thead>
             <tbody>
-              {visibleCompanies.map((c) => (
+              {companies.map((c) => (
                 <tr key={c._id}>
                   <td className="delivery-company-name">{c.name}</td>
                   <td>${Number(c.fee).toFixed(2)}</td>
@@ -188,29 +178,6 @@ export default function AdminDeliveries() {
               )}
             </tbody>
           </table>
-        </div>
-      )}
-      {!isLoading && companies.length > 0 && (
-        <div className="admin-list-pagination delivery-pagination">
-          <div>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setPage(currentPage - 1)}
-            >
-              ‹ Prev
-            </button>
-            <span>
-              {currentPage}/{pageCount}
-            </span>
-            <button
-              type="button"
-              disabled={currentPage >= pageCount}
-              onClick={() => setPage(currentPage + 1)}
-            >
-              Next ›
-            </button>
-          </div>
         </div>
       )}
     </div>

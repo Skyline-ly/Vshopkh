@@ -5,6 +5,7 @@ import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/sellerFlow.css";
 
 const USER_BASE = "/user";
+const PAGE_SIZE = 20;
 
 export default function SellerApprovals() {
   const [users, setUsers] = useState([]);
@@ -51,7 +52,7 @@ export default function SellerApprovals() {
       const params = {
         search,
         page,
-        limit: 15,
+        limit: PAGE_SIZE,
       };
 
       if (statusFilter) {
@@ -246,6 +247,11 @@ export default function SellerApprovals() {
     )[0];
   };
 
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pages) },
+    (_, index) => Math.max(1, Math.min(page - 2, pages - 4)) + index
+  );
+
   return (
     <div className="admin-approvals seller-approvals-page">
       <div className="aa-header seller-approvals-header">
@@ -398,17 +404,6 @@ export default function SellerApprovals() {
           ))}
         </div>
 
-        <input
-          type="text"
-          className="aa-search seller-approvals-search"
-          placeholder="Search username or email..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-
         <DateRangeFilter
           startDate={startDate}
           endDate={endDate}
@@ -418,6 +413,17 @@ export default function SellerApprovals() {
           }}
           onEndDateChange={(value) => {
             setEndDate(value);
+            setPage(1);
+          }}
+        />
+
+        <input
+          type="text"
+          className="aa-search seller-approvals-search"
+          placeholder="Search username or email..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
             setPage(1);
           }}
         />
@@ -616,26 +622,34 @@ export default function SellerApprovals() {
         </div>
       )}
 
-      {pages > 1 && (
+      {!loading && users.length > 0 && (
         <div className="aa-pagination seller-approvals-pagination">
           <button
             type="button"
-            className="aa-tab"
+            aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
-            Prev
+            ‹
           </button>
-          <span style={{ alignSelf: "center" }}>
-            Page {page} of {pages}
-          </span>
+          {pageNumbers.map((pageNumber) => (
+            <button
+              key={pageNumber}
+              type="button"
+              aria-label={`Page ${pageNumber}`}
+              aria-current={pageNumber === page ? "page" : undefined}
+              onClick={() => setPage(pageNumber)}
+            >
+              {pageNumber}
+            </button>
+          ))}
           <button
             type="button"
-            className="aa-tab"
+            aria-label="Next page"
             disabled={page >= pages}
             onClick={() => setPage((p) => p + 1)}
           >
-            Next
+            ›
           </button>
         </div>
       )}

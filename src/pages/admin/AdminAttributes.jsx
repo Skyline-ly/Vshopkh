@@ -4,7 +4,7 @@ import AdminSelect from "../../components/AdminSelect";
 import "../../styles/adminAttributes.css";
 
 const INPUT_TYPES = ["select", "text", "color", "number"];
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20;
 
 export default function AdminAttributes() {
   const [attributes, setAttributes] = useState([]);
@@ -50,6 +50,11 @@ export default function AdminAttributes() {
   const visibleAttributes = attributes.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
+  );
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pageCount) },
+    (_, index) =>
+      Math.max(1, Math.min(currentPage - 2, pageCount - 4)) + index
   );
   const openCreateModal = () => {
     setEditingAttr(null);
@@ -136,7 +141,9 @@ export default function AdminAttributes() {
             Define reusable options like Color, Size, RAM, Brand, and Condition
           </p>
         </div>
+      </div>
 
+      <div className="attr-toolbar">
         <div className="attr-actions">
           <button
             type="button"
@@ -159,9 +166,6 @@ export default function AdminAttributes() {
             </button>
           )}
         </div>
-      </div>
-
-      <div className="attr-toolbar">
         <input
           type="text"
           className="attr-search"
@@ -250,18 +254,30 @@ export default function AdminAttributes() {
           <div>
             <button
               type="button"
+              aria-label="Previous page"
               disabled={currentPage <= 1}
               onClick={() => setPage(currentPage - 1)}
             >
-              ‹ Prev
+              ‹
             </button>
-            <span>{currentPage}/{pageCount}</span>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === currentPage ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
               type="button"
+              aria-label="Next page"
               disabled={currentPage >= pageCount}
               onClick={() => setPage(currentPage + 1)}
             >
-              Next ›
+              ›
             </button>
           </div>
         </div>

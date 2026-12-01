@@ -24,7 +24,9 @@
   color: #e2e8f0;
   font: inherit;
   text-align: left;
+  touch-action: manipulation;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .admin-select-trigger__label {
@@ -50,6 +52,7 @@
   z-index: 4000;
   box-sizing: border-box;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 5px;
   border: 1px solid #334155;
   border-radius: 8px;
@@ -59,9 +62,12 @@
 }
 
 .admin-select-option {
-  display: block;
+  box-sizing: border-box;
+  display: flex;
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
   padding: 8px 10px;
   border: 0;
   border-radius: 6px;
@@ -69,15 +75,26 @@
   color: #e2e8f0;
   font: inherit;
   text-align: left;
+  touch-action: manipulation;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-.admin-select-option:hover:not([aria-selected="true"]),
-.admin-select-option:focus-visible:not([aria-selected="true"]) {
-  background: #263449;
+.admin-select-option__indicator {
+  display: inline-flex;
+  width: 14px;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
 }
 
 .admin-select-option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.admin-select-option:hover,
+.admin-select-option:focus-visible {
   background: #2563eb;
   color: #ffffff;
 }

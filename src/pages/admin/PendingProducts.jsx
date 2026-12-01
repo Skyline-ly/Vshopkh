@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import { getPending } from "../../api/product";
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20;
 
 function formatDate(value) {
   const date = new Date(value);
@@ -39,6 +39,11 @@ export default function PendingProducts() {
   const products = data?.data || [];
   const total = data?.pagination?.total ?? products.length;
   const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1);
+  const pageNumbers = Array.from(
+    { length: Math.min(5, totalPages) },
+    (_, index) =>
+      Math.max(1, Math.min(page - 2, totalPages - 4)) + index
+  );
 
   return (
     <div className="admin-approvals pending-products-page">
@@ -148,20 +153,30 @@ export default function PendingProducts() {
           <div>
             <button
               type="button"
+              aria-label="Previous page"
               disabled={page <= 1}
               onClick={() => setPage((current) => current - 1)}
             >
-              ‹ Prev
+              ‹
             </button>
-            <span>
-              {page}/{totalPages}
-            </span>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
               type="button"
+              aria-label="Next page"
               disabled={page >= totalPages}
               onClick={() => setPage((current) => current + 1)}
             >
-              Next ›
+              ›
             </button>
           </div>
         </footer>

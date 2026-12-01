@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Eye, MoreHorizontal, Search } from "lucide-react";
 import {
   getMyProducts,
   setActive,
@@ -11,6 +11,7 @@ import {
   dismissRevision,
 } from "../../api/product";
 import StatusBadge from "../../components/tatusBadge";
+import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/sellerFlow.css";
 
 const PRODUCT_TABS = [
@@ -26,6 +27,9 @@ const PRODUCTS_PER_PAGE = 15;
 export default function MyProducts() {
   const [tab, setTab] = useState("all");
   const [search, setSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [openMenuId, setOpenMenuId] = useState(null);
   const [page, setPage] = useState(1);
   const [errMsg, setErrMsg] = useState("");
   const qc = useQueryClient();
@@ -35,8 +39,10 @@ export default function MyProducts() {
   if (tab === "draft") params.status = "draft";
   if (tab === "pending") params.status = "pending";
   if (tab === "live") params.status = "approved";
+  if (startDate) params.startDate = startDate;
+  if (endDate) params.endDate = endDate;
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error: queryError } = useQuery({
     queryKey: ["my-products", params],
     queryFn: () => getMyProducts(params),
   });
@@ -113,14 +119,14 @@ export default function MyProducts() {
 
   if (isLoading) {
     return (
-      <div className="prod-page seller-my-products">
+      <div className="prod-page seller-my-products admin-shop-products">
         <p className="seller-my-products__loading">Loading products…</p>
       </div>
     );
   }
 
   return (
-    <div className="prod-page seller-my-products">
+    <div className="prod-page seller-my-products admin-shop-products">
       <div className="prod-header">
         <h1>My Products</h1>
         <Link className="btn btn-primary" to="/seller/products/new">
@@ -154,11 +160,26 @@ export default function MyProducts() {
             </button>
           ))}
         </div>
+      </div>
 
-        <label className="seller-my-products__search">
+      <div className="aa-filters seller-my-products__search-toolbar">
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
+        <label className="aa-search-wrap seller-my-products__search">
           <Search size={16} aria-hidden="true" />
           <input
             type="search"
+            className="aa-search"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -172,169 +193,256 @@ export default function MyProducts() {
 
       {errMsg && <div className="alert-error">{errMsg}</div>}
 
-      <div className="prod-list seller-my-products__list">
-        {visibleProducts.map((p) => {
-          const live = ["approved", "published"].includes(p.status);
-          const inactive = live && p.isActive === false;
-          const revPending = p.pendingRevision?.status === "pending";
-          const revRejected = p.pendingRevision?.status === "rejected";
+      <div className="aa-table-panel seller-my-products__list">
+        <div className="aa-table-wrap seller-my-products__table-wrap">
+          {queryError ? (
+            <p className="aa-empty">
+              {queryError.response?.data?.message || "Failed to load products."}
+            </p>
+          ) : !filteredProducts.length ? (
+            <p className="aa-empty">
+              {searchTerm || startDate || endDate
+                ? "No products match your filters."
+                : "No products found."}
+            </p>
+          ) : (
+            <table className="aa-table seller-my-products__table">
+              <thead>
+                <tr>
+                  <th scope="col">Product Name</th>
+                  <th scope="col">Category / Type</th>
+                  <th scope="col">Price Range</th>
+                  <th scope="col">Total Stock</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleProducts.map((product) => {
+                  const live = ["approved", "published"].includes(product.status);
+                  const inactive = live && product.isActive === false;
+                  const isTrash = tab === "trash";
+                  const revPending =
+                    product.pendingRevision?.status === "pending";
+                  const revRejected =
+                    product.pendingRevision?.status === "rejected";
+                  const canEdit =
+                    !isTrash &&
+                    live &&
+                    !inactive;
+                  const canContinue =
+                    !isTrash &&
+                    ["draft", "rejected"].includes(product.status);
+                  const canActivate = !isTrash && inactive;
+                  const canRestore = isTrash;
+                  const isMenuOpen = openMenuId === product._id;
 
-          return (
-            <div key={p._id} className="prod-card seller-my-products__card">
-              <div className="prod-card-row">
-                <div className="seller-my-products__details">
-                  <h3 style={{ margin: 0 }}>{p.name}</h3>
-                  <p className="prod-meta">
-                    {p.productType?.name} ·{" "}
-                    {p.minPrice != null ? `$${p.minPrice}` : "—"}
-                    {p.maxPrice != null && p.maxPrice !== p.minPrice
-                      ? ` – $${p.maxPrice}`
-                      : ""}{" "}
-                    · Stock: {p.totalStock ?? 0}
-                  </p>
-                  <StatusBadge product={p} />
-
-                  {p.status === "rejected" && p.rejectionReason && (
-                    <p className="msg-danger">
-                      Rejected: {p.rejectionReason}
-                    </p>
-                  )}
-                  {revPending && (
-                    <p className="msg-warn">
-                      Content changes waiting for admin approval. Customers still
-                      see the live version.
-                    </p>
-                  )}
-                  {revRejected && (
-                    <p className="msg-danger">
-                      Revision rejected: {p.pendingRevision.rejectionReason}
-                    </p>
-                  )}
-                </div>
-
-                <div className="prod-actions seller-my-products__actions">
-                  {tab !== "trash" &&
-                    !inactive &&
-                    (p.status === "draft" || p.status === "rejected") && (
-                      <Link className="btn" to={`/seller/products/${p._id}`}>
-                        Continue setup
-                      </Link>
-                    )}
-
-                  {tab !== "trash" && live && !inactive && (
-                    <>
-                      <Link className="btn" to={`/seller/products/${p._id}`}>
-                        Edit content
-                      </Link>
-                      <Link
-                        className="btn"
-                        to={`/seller/products/${p._id}/stock`}
-                      >
-                        Stock &amp; price
-                      </Link>
-                      <button
-                        className="btn"
-                        onClick={() =>
-                          mutateActive.mutate({ id: p._id, isActive: false })
-                        }
-                      >
-                        Deactivate
-                      </button>
-                    </>
-                  )}
-
-                  {tab !== "trash" && inactive && (
-                    <button
-                      className="btn btn-primary"
-                      onClick={() =>
-                        mutateActive.mutate({ id: p._id, isActive: true })
-                      }
-                    >
-                      Activate
-                    </button>
-                  )}
-
-                  {tab !== "trash" && revRejected && (
-                    <button
-                      className="btn"
-                      onClick={() => mutateDismiss.mutate(p._id)}
-                    >
-                      Dismiss revision
-                    </button>
-                  )}
-
-                  {tab !== "trash" ? (
-                    <button
-                      className="btn btn-danger"
-                      onClick={() => {
-                        if (window.confirm("Move this product to trash?")) {
-                          mutateDelete.mutate(p._id);
-                        }
-                      }}
-                    >
-                      Trash
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => mutateRestore.mutate(p._id)}
-                      >
-                        Restore
-                      </button>
-                      <button
-                        className="btn btn-danger"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              "Permanently delete this product forever?"
-                            )
-                          ) {
-                            mutateHardDelete.mutate(p._id);
-                          }
-                        }}
-                      >
-                        Delete Forever
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
+                  return (
+                    <tr key={product._id}>
+                      <td>
+                        <div className="aa-user-name">{product.name}</div>
+                        <small className="aa-muted">
+                          {product.variants?.length || 0} variant(s)
+                        </small>
+                      </td>
+                      <td>
+                        <div>{product.category?.name || "—"}</div>
+                        <small className="aa-muted">
+                          {product.productType?.name || "—"}
+                        </small>
+                      </td>
+                      <td>
+                        {product.minPrice != null
+                          ? product.minPrice === product.maxPrice
+                            ? `$${product.minPrice}`
+                            : `$${product.minPrice} – $${product.maxPrice}`
+                          : "—"}
+                      </td>
+                      <td>{product.totalStock ?? 0}</td>
+                      <td>
+                        <StatusBadge product={product} />
+                        {product.status === "rejected" &&
+                          product.rejectionReason && (
+                            <small className="seller-my-products__status-note">
+                              {product.rejectionReason}
+                            </small>
+                          )}
+                        {revPending && (
+                          <small className="seller-my-products__status-note">
+                            Revision pending
+                          </small>
+                        )}
+                        {revRejected && (
+                          <small className="seller-my-products__status-note">
+                            Revision rejected
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <div className="admin-shop-product-actions">
+                          {(canEdit || canContinue) && (
+                            <Link
+                              to={`/seller/products/${product._id}`}
+                              className="admin-shop-product-inspect"
+                            >
+                              <Eye size={14} aria-hidden="true" />
+                              {canEdit ? "Edit content" : "Continue setup"}
+                            </Link>
+                          )}
+                          {canActivate && (
+                            <button
+                              type="button"
+                              className="admin-shop-product-inspect seller-my-products__primary-action"
+                              onClick={() =>
+                                mutateActive.mutate({
+                                  id: product._id,
+                                  isActive: true,
+                                })
+                              }
+                            >
+                              Activate
+                            </button>
+                          )}
+                          {canRestore && (
+                            <button
+                              type="button"
+                              className="admin-shop-product-inspect seller-my-products__primary-action"
+                              onClick={() => mutateRestore.mutate(product._id)}
+                            >
+                              Restore
+                            </button>
+                          )}
+                          <div className="admin-shop-product-more">
+                            <button
+                              type="button"
+                              className="seller-my-products__more-trigger"
+                              aria-label={`More actions for ${product.name}`}
+                              aria-haspopup="menu"
+                              aria-expanded={isMenuOpen}
+                              onClick={() =>
+                                setOpenMenuId(isMenuOpen ? null : product._id)
+                              }
+                            >
+                              <MoreHorizontal size={16} aria-hidden="true" />
+                            </button>
+                            {isMenuOpen && (
+                              <div
+                                className="admin-shop-product-more__menu"
+                                role="menu"
+                              >
+                                {isTrash ? (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="seller-my-products__menu-action is-danger"
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      if (
+                                        window.confirm(
+                                          "Permanently delete this product forever?"
+                                        )
+                                      ) {
+                                        mutateHardDelete.mutate(product._id);
+                                      }
+                                    }}
+                                  >
+                                    Delete Forever
+                                  </button>
+                                ) : (
+                                  <>
+                                    {live && !inactive && (
+                                      <Link
+                                        to={`/seller/products/${product._id}/stock`}
+                                        role="menuitem"
+                                        onClick={() => setOpenMenuId(null)}
+                                      >
+                                        Stock &amp; price
+                                      </Link>
+                                    )}
+                                    {live && !inactive && (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="seller-my-products__menu-action"
+                                        onClick={() => {
+                                          setOpenMenuId(null);
+                                          mutateActive.mutate({
+                                            id: product._id,
+                                            isActive: false,
+                                          });
+                                        }}
+                                      >
+                                        Deactivate
+                                      </button>
+                                    )}
+                                    {revRejected && (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="seller-my-products__menu-action"
+                                        onClick={() => {
+                                          setOpenMenuId(null);
+                                          mutateDismiss.mutate(product._id);
+                                        }}
+                                      >
+                                        Dismiss revision
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className="seller-my-products__menu-action is-danger"
+                                      onClick={() => {
+                                        setOpenMenuId(null);
+                                        if (
+                                          window.confirm(
+                                            "Move this product to trash?"
+                                          )
+                                        ) {
+                                          mutateDelete.mutate(product._id);
+                                        }
+                                      }}
+                                    >
+                                      Trash
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {!queryError && filteredProducts.length > 0 && (
+          <footer className="aa-shops-pagination admin-shop-products__pagination seller-my-products__pagination">
+            <div>
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                ‹ Prev
+              </button>
+              <span>
+                {currentPage}/{pageCount}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= pageCount}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Next ›
+              </button>
             </div>
-          );
-        })}
-        {!filteredProducts.length && (
-          <p className="seller-my-products__empty">
-            {searchTerm
-              ? "No products match your search."
-              : "No products found."}
-          </p>
+          </footer>
         )}
       </div>
-
-      {filteredProducts.length > 0 && (
-        <footer className="admin-list-pagination seller-my-products__pagination">
-          <div>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setPage(currentPage - 1)}
-            >
-              ‹ Prev
-            </button>
-            <span>
-              {currentPage}/{pageCount}
-            </span>
-            <button
-              type="button"
-              disabled={currentPage >= pageCount}
-              onClick={() => setPage(currentPage + 1)}
-            >
-              Next ›
-            </button>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }

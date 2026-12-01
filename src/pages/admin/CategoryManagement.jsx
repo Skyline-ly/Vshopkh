@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import "../../styles/adminCategory.css";
 const BASE_PATH = "/category"; // Change to "/category" if your server uses /api/category
+const PAGE_SIZE = 20;
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
@@ -34,7 +35,7 @@ export default function AdminCategories() {
         search,
         isActive: tab === "active" ? "true" : "false",
         page,
-        limit: 15,
+        limit: PAGE_SIZE,
       };
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
@@ -54,6 +55,11 @@ export default function AdminCategories() {
   useEffect(() => {
     fetchCategories();
   }, [tab, page, search, startDate, endDate]);
+
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pages) },
+    (_, index) => Math.max(1, Math.min(page - 2, pages - 4)) + index
+  );
 
   const handleTabChange = (newTab) => {
     setTab(newTab);
@@ -186,37 +192,29 @@ export default function AdminCategories() {
           </p>
         </div>
 
-        <button onClick={openCreateModal} className="btn-create">
-          + New Category
-        </button>
       </div>
 
       <div className="cat-toolbar">
-        <div className="cat-tabs">
-          <button
-            className={tab === "active" ? "tab-btn active" : "tab-btn"}
-            onClick={() => handleTabChange("active")}
-          >
-            Active Categories
-          </button>
-          <button
-            className={tab === "trash" ? "tab-btn active trash" : "tab-btn"}
-            onClick={() => handleTabChange("trash")}
-          >
-            Trash
+        <div className="cat-leading-controls">
+          <div className="cat-tabs">
+            <button
+              className={tab === "active" ? "tab-btn active" : "tab-btn"}
+              onClick={() => handleTabChange("active")}
+            >
+              Active Categories
+            </button>
+            <button
+              className={tab === "trash" ? "tab-btn active trash" : "tab-btn"}
+              onClick={() => handleTabChange("trash")}
+            >
+              Trash
+            </button>
+          </div>
+          <button onClick={openCreateModal} className="btn-create">
+            + New Category
           </button>
         </div>
 
-        <input
-          type="text"
-          className="cat-search"
-          placeholder="Search category name..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
         <DateRangeFilter
           startDate={startDate}
           endDate={endDate}
@@ -226,6 +224,16 @@ export default function AdminCategories() {
           }}
           onEndDateChange={(value) => {
             setEndDate(value);
+            setPage(1);
+          }}
+        />
+        <input
+          type="text"
+          className="cat-search"
+          placeholder="Search category name..."
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
             setPage(1);
           }}
         />
@@ -308,15 +316,35 @@ export default function AdminCategories() {
         )}
       </div>
 
-      {pages > 1 && (
+      {!loading && categories.length > 0 && (
         <div className="admin-list-pagination cat-pagination">
           <div>
-            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              ‹ Prev
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={page <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              ‹
             </button>
-            <span>{page}/{pages}</span>
-            <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-              Next ›
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={page >= pages}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              ›
             </button>
           </div>
         </div>

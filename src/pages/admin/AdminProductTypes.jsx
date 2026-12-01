@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
-import AdminSelect from "../../components/AdminSelect";
 import DateRangeFilter from "../../components/DateRangeFilter";
 import ProductTypeForm from "./ProductTypeForm";
 import "../../styles/adminProductType.css";
@@ -15,8 +14,6 @@ export default function AdminProductTypes() {
 
   const [tab, setTab] = useState("active");
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [sort, setSort] = useState("-createdAt");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
@@ -28,14 +25,6 @@ export default function AdminProductTypes() {
 
   const [showForm, setShowForm] = useState(false);
   const [editingPt, setEditingPt] = useState(null);
-
-  const categoryOptions = [
-    { value: "", label: "All Categories" },
-    ...categories.map((category) => ({
-      value: category._id,
-      label: category.name,
-    })),
-  ];
 
   const closeForm = useCallback(() => {
     setShowForm(false);
@@ -94,14 +83,10 @@ export default function AdminProductTypes() {
       const params = {
         trash: tab === "trash" ? "true" : "false",
         search,
-        sort,
+        sort: "-createdAt",
         page,
-        limit: 15,
+        limit: 20,
       };
-
-      if (categoryFilter) {
-        params.category = categoryFilter;
-      }
 
       if (startDate) {
         params.startDate = startDate;
@@ -124,7 +109,7 @@ export default function AdminProductTypes() {
     } finally {
       setLoading(false);
     }
-  }, [tab, search, categoryFilter, sort, startDate, endDate, page]);
+  }, [tab, search, startDate, endDate, page]);
 
   useEffect(() => {
     let active = true;
@@ -210,6 +195,12 @@ export default function AdminProductTypes() {
     }
   };
 
+  const pageNumbers = Array.from(
+    { length: Math.min(5, totalPages) },
+    (_, index) =>
+      Math.max(1, Math.min(page - 2, totalPages - 4)) + index
+  );
+
   return (
     <div className="pt-manager">
 
@@ -223,14 +214,6 @@ export default function AdminProductTypes() {
           </p>
         </div>
 
-        {!showForm && (
-          <button
-            onClick={handleOpenCreate}
-            className="btn-create"
-          >
-            + New Product Type
-          </button>
-        )}
       </div>
 
    
@@ -260,93 +243,67 @@ export default function AdminProductTypes() {
 
       
       <div className="pt-toolbar">
+        <div className="pt-leading-controls">
+          <div className="pt-tabs">
+            <button
+              className={
+                tab === "active"
+                  ? "tab-btn active"
+                  : "tab-btn"
+              }
+              onClick={() => {
+                setTab("active");
+                setPage(1);
+              }}
+            >
+              Active Types
+            </button>
 
-        <div className="pt-tabs">
-          <button
-            className={
-              tab === "active"
-                ? "tab-btn active"
-                : "tab-btn"
-            }
-            onClick={() => {
-              setTab("active");
-              setPage(1);
-            }}
-          >
-            Active Types
-          </button>
+            <button
+              className={
+                tab === "trash"
+                  ? "tab-btn active trash"
+                  : "tab-btn"
+              }
+              onClick={() => {
+                setTab("trash");
+                setPage(1);
+              }}
+            >
+              Trash
+            </button>
+          </div>
 
-          <button
-            className={
-              tab === "trash"
-                ? "tab-btn active trash"
-                : "tab-btn"
-            }
-            onClick={() => {
-              setTab("trash");
-              setPage(1);
-            }}
-          >
-            Trash
-          </button>
-        </div>
+          {!showForm && (
+            <button onClick={handleOpenCreate} className="btn-create">
+              + New Product Type
+            </button>
+          )}
 
-        <div className="pt-filters">
-
-          <AdminSelect
-            ariaLabel="Filter by category"
-            className="pt-select"
-            wrapperClassName="pt-category-filter"
-            value={categoryFilter}
-            options={categoryOptions}
-            onChange={(value) => {
-              setCategoryFilter(value);
-              setPage(1);
-            }}
-          />
-
-         
-          <AdminSelect
-            ariaLabel="Sort product types"
-            className="pt-select"
-            value={sort}
-            options={[
-              { value: "-createdAt", label: "Newest First" },
-              { value: "createdAt", label: "Oldest First" },
-              { value: "name", label: "Name (A → Z)" },
-              { value: "-name", label: "Name (Z → A)" },
-            ]}
-            onChange={(value) => {
-              setSort(value);
-              setPage(1);
-            }}
-          />
-
-          <DateRangeFilter
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={(value) => {
-              setStartDate(value);
-              setPage(1);
-            }}
-            onEndDateChange={(value) => {
-              setEndDate(value);
-              setPage(1);
-            }}
-          />
-
-         
-          <input
-            type="text"
-            className="pt-search"
-            placeholder="Search product type..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
-
+          <div className="pt-date-search">
+            <DateRangeFilter
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={(value) => {
+                setStartDate(value);
+                setPage(1);
+              }}
+              onEndDateChange={(value) => {
+                setEndDate(value);
+                setPage(1);
+              }}
+            />
+            <input
+              type="text"
+              className="pt-search"
+              placeholder="Search product type..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -511,21 +468,36 @@ export default function AdminProductTypes() {
       </div>
 
     
-      {totalPages > 1 && (
+      {!loading && productTypes.length > 0 && (
         <div className="admin-list-pagination pt-pagination">
           <div>
             <button
+              type="button"
+              aria-label="Previous page"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
             >
-              ‹ Prev
+              ‹
             </button>
-            <span>{page}/{totalPages}</span>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-label={`Page ${pageNumber}`}
+                aria-current={pageNumber === page ? "page" : undefined}
+                disabled={loading}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
+              type="button"
+              aria-label="Next page"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((p) => p + 1)}
             >
-              Next ›
+              ›
             </button>
           </div>
         </div>
