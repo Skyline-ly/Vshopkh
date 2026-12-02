@@ -64,6 +64,11 @@ export default function MyProducts() {
     Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE)
   );
   const currentPage = Math.min(page, pageCount);
+  const pageNumbers = Array.from(
+    { length: Math.min(5, pageCount) },
+    (_, index) =>
+      Math.max(1, Math.min(currentPage - 2, pageCount - 4)) + index
+  );
   const visibleProducts = filteredProducts.slice(
     (currentPage - 1) * PRODUCTS_PER_PAGE,
     currentPage * PRODUCTS_PER_PAGE
@@ -419,30 +424,42 @@ export default function MyProducts() {
             </table>
           )}
         </div>
-        {!queryError && filteredProducts.length > 0 && (
-          <footer className="aa-shops-pagination admin-shop-products__pagination seller-my-products__pagination">
-            <div>
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setPage(currentPage - 1)}
-              >
-                ‹ Prev
-              </button>
-              <span>
-                {currentPage}/{pageCount}
-              </span>
-              <button
-                type="button"
-                disabled={currentPage >= pageCount}
-                onClick={() => setPage(currentPage + 1)}
-              >
-                Next ›
-              </button>
-            </div>
-          </footer>
-        )}
       </div>
+      {!queryError && filteredProducts.length > 0 && (
+        <footer className="admin-orders-pagination seller-my-products__pagination">
+          <span>
+            Page {currentPage} of {pageCount}
+          </span>
+          <div className="admin-orders-page-buttons">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              ‹
+            </button>
+            {pageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-current={pageNumber === currentPage ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={currentPage >= pageCount}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              ›
+            </button>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

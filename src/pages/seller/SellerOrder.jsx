@@ -476,7 +476,7 @@ export default function SellerOrders() {
                                                                             {statusMut.isPending ? "Updating..." : action.label}
                                                                         </button>
                                                                     )}
-                                                                    {ord.status === "Processing" && (
+                                                                    {["Processing", "Completed"].includes(ord.status) && (
                                                                         <button
                                                                             type="button"
                                                                             className="seller-order-receipt-trigger"
