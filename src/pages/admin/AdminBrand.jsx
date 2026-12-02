@@ -15,9 +15,12 @@ export default function AdminBrands() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [productTypeFilter, setProductTypeFilter] = useState("");
+  const [showTrash, setShowTrash] = useState(false);
+  const [actionError, setActionError] = useState("");
   const { data: brandsRes, isLoading } = useQuery({
-    queryKey: ["admin-brands"],
-    queryFn: () => api.get("/brand").then((r) => r.data),
+    queryKey: ["admin-brands", showTrash],
+    queryFn: () =>
+      api.get("/brand", { params: { showTrash } }).then((r) => r.data),
   });
   const { data: typesRes } = useQuery({
     queryKey: ["public-product-types"],
@@ -76,6 +79,20 @@ export default function AdminBrands() {
       }
 
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
+    },
+    onError: (e) => {
+      setActionError(e.response?.data?.message || "Failed to move brand to trash");
+    },
+  });
+
+  const restoreMut = useMutation({
+    mutationFn: (id) =>
+      api.patch(`/brand/restore/${id}`).then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-brands"] });
+    },
+    onError: (e) => {
+      setActionError(e.response?.data?.message || "Failed to restore brand");
     },
   });
 
@@ -181,13 +198,28 @@ export default function AdminBrands() {
             })),
           ]}
         />
-        <button
-          type="button"
-          className="admin-brand-primary-button"
-          onClick={openCreateModal}
-        >
-          + New Brand
-        </button>
+        <div className="admin-brand-toolbar-actions">
+          <button
+            type="button"
+            className="admin-brand-secondary-button"
+            onClick={() => {
+              setShowTrash((value) => !value);
+              setActionError("");
+              setPage(1);
+            }}
+          >
+            {showTrash ? "← Active Brands" : "Trash"}
+          </button>
+          {!showTrash && (
+            <button
+              type="button"
+              className="admin-brand-primary-button"
+              onClick={openCreateModal}
+            >
+              + New Brand
+            </button>
+          )}
+        </div>
         <input
           type="search"
           className="admin-brand-search"
@@ -199,6 +231,12 @@ export default function AdminBrands() {
           }}
         />
       </div>
+
+      {actionError && (
+        <div className="admin-brand-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {isModalOpen && (
         <div className="modal-backdrop">
@@ -375,30 +413,47 @@ export default function AdminBrands() {
 
                   <td>
                     <div className="admin-brand-row-actions">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(b)}
-                        className="admin-brand-edit-button"
-                      >
-                        Edit
-                      </button>
+                      {showTrash ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionError("");
+                            restoreMut.mutate(b._id);
+                          }}
+                          disabled={restoreMut.isPending}
+                          className="admin-brand-edit-button"
+                        >
+                          Restore
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(b)}
+                            className="admin-brand-edit-button"
+                          >
+                            Edit
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Delete brand "${b.name}"?`
-                            )
-                          ) {
-                            deleteMut.mutate(b._id);
-                          }
-                        }}
-                        disabled={deleteMut.isPending}
-                        className="admin-brand-delete-button"
-                      >
-                        Delete
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Move brand "${b.name}" to trash?`
+                                )
+                              ) {
+                                setActionError("");
+                                deleteMut.mutate(b._id);
+                              }
+                            }}
+                            disabled={deleteMut.isPending}
+                            className="admin-brand-delete-button"
+                          >
+                            Move to Trash
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -410,7 +465,9 @@ export default function AdminBrands() {
                     colSpan={4}
                     className="admin-brand-empty"
                   >
-                    {allBrands.length === 0
+                    {showTrash
+                      ? "No brands in trash."
+                      : allBrands.length === 0
                       ? "No brands have been added yet."
                       : "No brands match your search or filter."}
                   </td>

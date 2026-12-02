@@ -55,6 +55,18 @@ export default function PendingProducts() {
       </div>
 
       <div className="aa-filters">
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={(value) => {
+            setStartDate(value);
+            setPage(1);
+          }}
+          onEndDateChange={(value) => {
+            setEndDate(value);
+            setPage(1);
+          }}
+        />
         <label className="aa-search-wrap">
           <Search size={16} aria-hidden="true" />
           <input
@@ -69,18 +81,6 @@ export default function PendingProducts() {
             aria-label="Search pending products"
           />
         </label>
-        <DateRangeFilter
-          startDate={startDate}
-          endDate={endDate}
-          onStartDateChange={(value) => {
-            setStartDate(value);
-            setPage(1);
-          }}
-          onEndDateChange={(value) => {
-            setEndDate(value);
-            setPage(1);
-          }}
-        />
       </div>
 
       {isError && (

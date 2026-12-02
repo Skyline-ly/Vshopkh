@@ -99,7 +99,7 @@ export default function AdminAttributes() {
       };
 
       if (editingAttr) {
-        await api.put(`/attribute/${editingAttr._id}`, payload);
+        await api.put(`/attribute/update/${editingAttr._id}`, payload);
       } else {
         await api.post("/attribute/create", payload);
       }
