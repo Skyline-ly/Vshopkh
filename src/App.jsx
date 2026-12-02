@@ -18,6 +18,7 @@ import CartPage from "./pages/customer/CartPage";
 import CheckoutPage from "./pages/customer/CheckoutPage";
 import CustomerOrders from "./pages/customer/CustomerOrder";
 import BecomeSeller from "./pages/customer/BecomeSeller";
+import WishlistPage from "./pages/customer/WishlistPage";
 
 import SellerDashboard from "./pages/seller/SellerDashboard";
 import SellerOrders from "./pages/seller/SellerOrder";
@@ -100,6 +101,15 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["customer"]}>
                   <ChatPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/wishlist"
+              element={
+                <ProtectedRoute allowedRoles={["customer"]}>
+                  <WishlistPage />
                 </ProtectedRoute>
               }
             />
