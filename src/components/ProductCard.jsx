@@ -1,5 +1,10 @@
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Heart } from "lucide-react";
+import { useAuth } from "../context/auth";
+import { getMyWishlist, toggleWishlist } from "../api/wishlist";
 import "../styles/productCard.css";
 
 const money = (value) =>
@@ -19,16 +24,70 @@ function getPrice(item) {
 }
 
 export default function ProductCard({ item }) {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [wishlistError, setWishlistError] = useState("");
+  const { data: wishlistRes } = useQuery({
+    queryKey: ["wishlist"],
+    queryFn: getMyWishlist,
+    enabled: user?.role === "customer",
+  });
+
+  const wishlisted = (wishlistRes?.data?.items || []).some(
+    (product) => product._id === item._id
+  );
+
   const brand =
     item.brandName || item.brand?.name || "Marketplace";
 
+  const handleWishlist = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!user) return;
+    setWishlistError("");
+    try {
+      await toggleWishlist(item._id);
+      qc.invalidateQueries({ queryKey: ["wishlist"] });
+    } catch (error) {
+      setWishlistError(
+        error.response?.data?.message || "Could not update wishlist"
+      );
+    }
+  };
+
   return (
-    <Link
-      to={`/products/${item._id}`}
+    <article
       className={`product-card ${
         item.isSoldOut ? "product-card--sold-out" : ""
       }`}
     >
+      {user?.role === "customer" && (
+        <button
+          type="button"
+          className={`product-card__wishlist ${
+            wishlisted ? "is-active" : ""
+          }`}
+          onClick={handleWishlist}
+          aria-label={
+            wishlisted
+              ? `Remove ${item.name} from wishlist`
+              : `Add ${item.name} to wishlist`
+          }
+          title={wishlistError || (wishlisted ? "Remove from wishlist" : "Add to wishlist")}
+        >
+          <Heart
+            size={18}
+            strokeWidth={2}
+            fill={wishlisted ? "currentColor" : "none"}
+            aria-hidden="true"
+          />
+        </button>
+      )}
+
+      <Link
+        to={`/products/${item._id}`}
+        className="product-card__link"
+      >
       <div className="product-card__media">
         {item.image?.url ? (
           <img
@@ -76,6 +135,7 @@ export default function ProductCard({ item }) {
           </span>
         </div>
       </div>
-    </Link>
+      </Link>
+    </article>
   );
 }

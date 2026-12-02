@@ -5,25 +5,37 @@ export default function NavDropdown({
   options,
   value,
   onChange,
+  defaultOpen = false,
   variant = "plain",
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [activeIndex, setActiveIndex] = useState(0);
   const dropdownId = useId();
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
   const optionRefs = useRef([]);
+  const hasMountedRef = useRef(false);
   const selectedIndex = Math.max(
     options.findIndex((option) => option.value === value),
     0
   );
   const selectedOption = options[selectedIndex];
+  const triggerLabel = value ? selectedOption?.label : label;
 
   useEffect(() => {
     if (!isOpen) return undefined;
 
     const handlePointerDown = (event) => {
-      if (!dropdownRef.current?.contains(event.target)) {
+      const dropdown = dropdownRef.current;
+      if (
+        !dropdown ||
+        getComputedStyle(dropdown).visibility === "hidden" ||
+        getComputedStyle(dropdown).display === "none"
+      ) {
+        return;
+      }
+
+      if (!dropdown.contains(event.target)) {
         setIsOpen(false);
       }
     };
@@ -33,6 +45,11 @@ export default function NavDropdown({
   }, [isOpen]);
 
   useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
     if (isOpen) {
       optionRefs.current[activeIndex]?.focus();
     }
@@ -57,7 +74,11 @@ export default function NavDropdown({
   const handleTriggerKeyDown = (event) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      openAt(selectedIndex);
+      if (isOpen) {
+        optionRefs.current[selectedIndex]?.focus();
+      } else {
+        openAt(selectedIndex);
+      }
     } else if (event.key === "Escape" && isOpen) {
       event.preventDefault();
       setIsOpen(false);
@@ -112,7 +133,7 @@ export default function NavDropdown({
         onKeyDown={handleTriggerKeyDown}
       >
         <span className="nav-dropdown-label">
-          {selectedOption?.label || label}
+          {triggerLabel || label}
         </span>
         <span
           className="nav-dropdown-chevron"

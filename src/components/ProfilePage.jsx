@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import api from "../api/axios";
 import "../styles/profile.css";
 
@@ -291,18 +292,22 @@ export default function ProfilePage() {
       <div
         className="prof-grid"
         style={
-          !isCustomer
+          isCustomer
             ? {
+                gridTemplateColumns: "minmax(0, 1fr)",
+                maxWidth: 820,
+                margin: "0 auto",
+              }
+            : {
                 gridTemplateColumns: "1fr",
                 maxWidth: user.role === "seller" ? 760 : 560,
               }
-            : undefined
         }
       >
 
         <div style={{ display: "grid", gap: 18, alignContent: "start" }}>
           <div className="prof-card">
-            <h3>Profile Photo &amp; Personal Details</h3>
+            <h3>Personal Information</h3>
 
             <div className="profile-avatar-section">
               <img
@@ -638,6 +643,31 @@ export default function ProfilePage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {isCustomer && (
+              <div className="prof-card">
+                <h3>Become a Seller</h3>
+                {user.sellerStatus === "pending" ? (
+                  <p>Your seller application is waiting for approval.</p>
+                ) : (
+                  <>
+                    <p>
+                      {user.sellerStatus === "rejected"
+                        ? "Update your details and submit a new seller application."
+                        : "Open your store and start selling on the marketplace."}
+                    </p>
+                    <Link
+                      to="/become-seller"
+                      className="btn-prof-primary customer-seller-apply-link"
+                    >
+                      {user.sellerStatus === "rejected"
+                        ? "Reapply to become a seller"
+                        : "Apply to become a seller"}
+                    </Link>
+                  </>
+                )}
               </div>
             )}
           </div>

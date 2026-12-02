@@ -19,8 +19,38 @@ const SOCKET_URL =
   import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, "") ||
   "http://localhost:3000";
 
+function formatRelativeTime(value) {
+  if (!value) return "";
+  const timestamp = new Date(value).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+
+  const minutes = Math.floor(Math.max(0, Date.now() - timestamp) / 60000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 10080) return `${Math.floor(minutes / 1440)}d`;
+  return new Date(timestamp).toLocaleDateString();
+}
+
+function formatConversationDate(value) {
+  if (!value) return "";
+  const timestamp = new Date(value);
+  if (Number.isNaN(timestamp.getTime())) return "";
+
+  return timestamp.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export default function ChatPage() {
   const { user } = useAuth();
+  const isCustomer = user?.role === "customer";
+  const isSeller = user?.role === "seller";
+  const isSplitChat = isCustomer || isSeller;
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -222,19 +252,23 @@ export default function ChatPage() {
   });
 
   return (
-    <div className={`chat-shell${!activeId ? " chat-shell--inbox" : ""}`}>
-
-      {/* ACCOUNT LIST SCREEN */}
-      {!activeId && (
+    <div
+      className={`chat-shell${!activeId ? " chat-shell--inbox" : ""}${
+        activeId ? " chat-shell--active" : ""
+      }${isSplitChat ? " chat-shell--split" : ""}${
+        isCustomer ? " chat-shell--customer" : ""
+      }${isSeller ? " chat-shell--seller" : ""}`}
+    >
+      {(isSplitChat || !activeId) && (
         <section className="chat-inbox">
-
           <div className="chat-inbox-header">
-            <h2>Messages</h2>
-            <p>Your customer conversations</p>
+            <div className="chat-inbox-heading">
+              <h2>{isCustomer ? "Chats" : "Messages"}</h2>
+            </div>
+            {!isCustomer && <p>Your customer conversations</p>}
 
             <div className="chat-search">
-              <Search size={19} />
-
+              <Search size={19} aria-hidden="true" />
               <input
                 type="text"
                 placeholder="Search conversations..."
@@ -246,93 +280,96 @@ export default function ChatPage() {
           </div>
 
           <div className="chat-convo-list">
-            {!convosLoading && filteredConversations.length > 0 && (
-              <div className="chat-convo-table-head" aria-hidden="true">
-                <span>Contact</span>
-                <span>Last message</span>
-                <span>Unread</span>
-              </div>
-            )}
+            {!isSplitChat &&
+              !convosLoading &&
+              filteredConversations.length > 0 && (
+                <div className="chat-convo-table-head" aria-hidden="true">
+                  <span>Contact</span>
+                  <span>Last message</span>
+                  <span>Unread</span>
+                </div>
+              )}
 
             {convosLoading ? (
-              <p className="chat-muted">
-                Loading conversations...
-              </p>
+              <p className="chat-muted">Loading conversations...</p>
             ) : filteredConversations.length === 0 ? (
               <div className="chat-empty-list">
                 <div className="chat-empty-icon">
                   <Search size={28} />
                 </div>
-
                 <h3>
-                  {search
-                    ? "No conversations found"
-                    : "No messages yet"}
+                  {search ? "No conversations found" : "No messages yet"}
                 </h3>
-
                 <p>
                   {search
                     ? "Try searching with another name."
                     : user?.role === "seller"
-                    ? "Customer messages will appear here."
-                    : "Start a conversation with a seller from a product page."}
+                      ? "Customer messages will appear here."
+                      : "Start a conversation with a seller from a product page."}
                 </p>
               </div>
             ) : (
               filteredConversations.map((c) => {
                 const other =
-                  user?.role === "seller"
-                    ? c.customer
-                    : c.seller;
-
+                  user?.role === "seller" ? c.customer : c.seller;
                 const unread =
                   user?.role === "seller"
                     ? c.sellerUnread
                     : c.customerUnread;
-
                 const username = other?.username || "User";
 
                 return (
                   <button
                     key={c._id}
                     type="button"
-                    className="chat-convo-item"
+                    className={`chat-convo-item${
+                      c._id === activeId ? " is-active" : ""
+                    }`}
+                    aria-pressed={c._id === activeId}
                     onClick={() => {
                       setMessages([]);
                       setActiveId(c._id);
                     }}
                   >
                     <div className="chat-convo-person">
-                      <div className="chat-convo-avatar">
-                        {username.charAt(0).toUpperCase()}
-                      </div>
+                      {!isSplitChat && (
+                        <div className="chat-convo-avatar">
+                          {username.charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <strong>{username}</strong>
+                      {isSplitChat && (
+                        <time className="chat-convo-time">
+                          {formatRelativeTime(c.lastMessageAt)}
+                        </time>
+                      )}
                     </div>
-
                     <div className="chat-convo-preview">
                       {c.lastMessage || "No messages yet"}
                     </div>
-
                     <div className="chat-convo-unread">
                       {unread > 0 && (
-                        <span className="chat-unread-badge">{unread}</span>
+                        <span
+                          className="chat-unread-badge"
+                          aria-label={`${unread} unread message${
+                            unread === 1 ? "" : "s"
+                          }`}
+                        >
+                          {isSplitChat && unread === 1 ? "" : unread}
+                        </span>
                       )}
                     </div>
                   </button>
                 );
               })
             )}
-
           </div>
         </section>
       )}
 
-      {/* CHAT SCREEN */}
-      {activeId && (
+      {activeId ? (
         activeConvo ? (
           <section className="chat-window">
-
-            {/* Chat header */}
             <header className="chat-main-header">
               <button
                 type="button"
@@ -342,38 +379,42 @@ export default function ChatPage() {
               >
                 <ArrowLeft size={21} />
               </button>
-
               <div className="chat-header-avatar">
                 {(user?.role === "seller"
                   ? activeConvo.customer?.username
                   : activeConvo.seller?.username
                 )?.charAt(0).toUpperCase() || "U"}
               </div>
-
               <div className="chat-main-title">
                 <strong>
                   {user?.role === "seller"
                     ? activeConvo.customer?.username
                     : activeConvo.seller?.username}
                 </strong>
-
                 <span className="chat-conversation-role">
-                  Customer conversation
+                  {isSplitChat
+                    ? formatConversationDate(
+                        activeConvo.lastMessageAt || activeConvo.updatedAt
+                      )
+                    : "Customer conversation"}
                 </span>
-
                 {activeConvo.product?.name && (
                   <span className="chat-product-tag">
                     Re: {activeConvo.product.name}
                   </span>
                 )}
               </div>
+              {isSplitChat && (
+                <span className="chat-mode-label">Text only</span>
+              )}
             </header>
 
-            {/* Messages */}
-            <div
-              className="chat-messages"
-              ref={messagesRef}
-            >
+            <div className="chat-messages" ref={messagesRef}>
+              {isSplitChat && messages.length > 0 && (
+                <div className="chat-date-separator">
+                  {formatConversationDate(messages[0].createdAt)}
+                </div>
+              )}
               {messages.map((m) => {
                 const isMine =
                   String(m.sender?._id || m.sender) === myId;
@@ -386,17 +427,13 @@ export default function ChatPage() {
                     }`}
                   >
                     <div className="chat-bubble">
-                      <div className="chat-bubble-text">
-                        {m.text}
-                      </div>
-
+                      <div className="chat-bubble-text">{m.text}</div>
                       <div className="chat-bubble-time">
                         {new Date(m.createdAt).toLocaleTimeString(
                           [],
-                          {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }
+                          isSplitChat
+                            ? { hour: "numeric", minute: "2-digit" }
+                            : { hour: "2-digit", minute: "2-digit" }
                         )}
                       </div>
                     </div>
@@ -405,18 +442,14 @@ export default function ChatPage() {
               })}
             </div>
 
-            {/* Message input */}
-            <form
-              className="chat-input-bar"
-              onSubmit={handleSend}
-            >
+            <form className="chat-input-bar" onSubmit={handleSend}>
               <input
                 type="text"
-                placeholder="Type a message..."
+                placeholder={isSplitChat ? "Aa" : "Type a message..."}
+                aria-label="Type a message"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
-
               <button
                 type="submit"
                 disabled={sending || !text.trim()}
@@ -425,15 +458,17 @@ export default function ChatPage() {
                 <Send size={19} />
               </button>
             </form>
-
           </section>
         ) : (
-          <div className="chat-loading">
-            Loading conversation...
-          </div>
+          <div className="chat-loading">Loading conversation...</div>
+        )
+      ) : (
+        isCustomer && (
+          <section className="chat-empty-conversation">
+            <p>Select a conversation to view messages.</p>
+          </section>
         )
       )}
-
     </div>
   );
 }
