@@ -70,6 +70,32 @@
   line-height: 1.25;
 }
 
+.pd-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pd-wishlist {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.pd-wishlist:hover,
+.pd-wishlist.is-active {
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
 .pd-seller {
   color: #64748b;
   margin: 0 0 12px;

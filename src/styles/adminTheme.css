@@ -2389,6 +2389,12 @@
   margin-bottom: 10px;
 }
 
+.admin-theme .admin-brand-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 .admin-theme .admin-brand-search,
 .admin-theme .admin-brand-filter {
   min-height: 38px;
