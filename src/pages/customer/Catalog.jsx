@@ -98,7 +98,6 @@ function CatalogContent({ search, category, productType }) {
   const availableFilters = filtersQuery.data?.data?.attributes || [];
   const products = productsQuery.data?.data || [];
   const pagination = productsQuery.data?.pagination;
-  const resultCount = pagination?.total ?? products.length;
 
   const applyFilters = () => {
     setAppliedFilters(
@@ -266,13 +265,6 @@ function CatalogContent({ search, category, productType }) {
             <h1>{filtersQuery.data?.data?.name || "Products"}</h1>
           </div>
         )}
-        <div className="catalog-results-bar">
-          <p>
-            {productsQuery.isLoading
-              ? "Looking for products…"
-              : `${resultCount} product${resultCount === 1 ? "" : "s"}`}
-          </p>
-        </div>
         {(category || productType) && (
           <button
             type="button"

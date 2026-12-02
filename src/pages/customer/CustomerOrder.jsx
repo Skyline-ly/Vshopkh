@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { MessageCircle } from "lucide-react";
 import {
   getMyOrders,
   cancelMyOrder,
@@ -125,9 +126,10 @@ export default function CustomerOrders() {
                       <span className="ord-shop-name">
                         Shop: <strong>{ord.seller?.username || "Seller"}</strong>
                       </span>
-                    </div>
-                    <div className="ord-date">
-                      {new Date(ord.createdAt).toLocaleString()}
+                      <span className="ord-dot">•</span>
+                      <time className="ord-date" dateTime={ord.createdAt}>
+                        {new Date(ord.createdAt).toLocaleString()}
+                      </time>
                     </div>
                   </div>
 
@@ -148,18 +150,33 @@ export default function CustomerOrders() {
                 <div className="ord-items">
                   {ord.items.map((item, idx) => (
                     <div key={idx} className="ord-item-row">
-                      <div>
-                        {item.product ? (
-                          <Link
-                            to={`/products/${item.product?._id || item.product}`}
-                            className="ord-item-name"
-                          >
-                            {item.name}
-                          </Link>
-                        ) : (
-                          <span className="ord-item-name">{item.name}</span>
-                        )}
-                        <span className="ord-item-qty"> × {item.quantity}</span>
+                      {item.image?.url ? (
+                        <img
+                          src={item.image.url}
+                          alt={item.name}
+                          className="ord-item-image"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div
+                          className="ord-item-image-placeholder"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div className="ord-item-content">
+                        <div className="ord-item-title-line">
+                          {item.product ? (
+                            <Link
+                              to={`/products/${item.product?._id || item.product}`}
+                              className="ord-item-name"
+                            >
+                              {item.name}
+                            </Link>
+                          ) : (
+                            <span className="ord-item-name">{item.name}</span>
+                          )}
+                          <span className="ord-item-qty">× {item.quantity}</span>
+                        </div>
                         {item.combinationKey && (
                           <div className="ord-item-variant">
                             {formatVariantKey(item.combinationKey)}
@@ -174,32 +191,20 @@ export default function CustomerOrders() {
                 </div>
 
                 <div className="ord-card-bottom">
-                  <div className="ord-ship-info">
-                    <div>
-                      <strong>Courier:</strong> {ord.deliveryCompany?.name} ($
-                      {Number(ord.shippingFee).toFixed(2)})
-                      {ord.trackingCode && ` · Tracking: ${ord.trackingCode}`}
-                    </div>
-                    <div>
-                      <strong>Address:</strong>{" "}
-                      {ord.shippingAddress?.recipientName} (
-                      {ord.shippingAddress?.phone}) —{" "}
-                      {ord.shippingAddress?.street}
-                      {ord.shippingAddress?.province
-                        ? `, ${ord.shippingAddress.province}`
-                        : ""}
-                    </div>
-                    {ord.note && (
+                  {ord.note && (
+                    <div className="ord-ship-info ord-note">
                       <div>
                         <strong>Note:</strong> {ord.note}
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   <div className="ord-total-box">
-                    <div className="ord-total-label">Order Total</div>
-                    <div className="ord-total">
-                      ${Number(ord.totalAmount).toFixed(2)}
+                    <div className="ord-total-summary">
+                      <span className="ord-total-label">Order Total</span>
+                      <span className="ord-total">
+                        ${Number(ord.totalAmount).toFixed(2)}
+                      </span>
                     </div>
 
                     <div className="ord-actions">
@@ -218,6 +223,7 @@ export default function CustomerOrders() {
                           to={`/chat?sellerId=${ord.seller._id}`}
                           className="btn-ord-secondary"
                         >
+                          <MessageCircle size={17} aria-hidden="true" />
                           Chat Seller
                         </Link>
                       )}

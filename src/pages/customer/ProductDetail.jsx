@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Heart } from "lucide-react";
 import { getPublicProduct } from "../../api/product";
+import { getMyWishlist, toggleWishlist } from "../../api/wishlist";
+import { useAuth } from "../../context/auth";
 import api from "../../api/axios";
 import "../../styles/product.css";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const qc = useQueryClient();
+  const { user } = useAuth();
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["public-product", id],
@@ -20,6 +24,29 @@ export default function ProductDetail() {
   const [msg, setMsg] = useState("");
   const [isErr, setIsErr] = useState(false);
   const [showAllSpecs, setShowAllSpecs] = useState(false);
+
+  const { data: wishlistRes } = useQuery({
+    queryKey: ["wishlist"],
+    queryFn: getMyWishlist,
+    enabled: user?.role === "customer",
+  });
+
+  const wishlisted = (wishlistRes?.data?.items || []).some(
+    (item) => item._id === id
+  );
+
+  const handleWishlist = async () => {
+    if (!user) return;
+    try {
+      await toggleWishlist(id);
+      qc.invalidateQueries({ queryKey: ["wishlist"] });
+      setIsErr(false);
+      setMsg("");
+    } catch (error) {
+      setIsErr(true);
+      setMsg(error.response?.data?.message || "Could not update wishlist");
+    }
+  };
 
   const options = product?.options || [];
 
@@ -243,7 +270,27 @@ export default function ProductDetail() {
         </div>
 
         <div className="pd-buybox">
-          <h1 className="pd-title">{product.name}</h1>
+          <div className="pd-title-row">
+            <h1 className="pd-title">{product.name}</h1>
+            {user?.role === "customer" && (
+              <button
+                type="button"
+                className={`pd-wishlist ${wishlisted ? "is-active" : ""}`}
+                onClick={handleWishlist}
+                aria-label={
+                  wishlisted
+                    ? `Remove ${product.name} from wishlist`
+                    : `Add ${product.name} to wishlist`
+                }
+              >
+                <Heart
+                  size={20}
+                  fill={wishlisted ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
 
           {product.seller?.username && (
             <p className="pd-seller">Sold by {product.seller.username}</p>
