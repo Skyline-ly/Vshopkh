@@ -588,20 +588,6 @@ export default function CustomerLayout() {
                         Profile &amp; addresses
                       </Link>
 
-                      {user.role === "customer" &&
-                        ["none", "rejected"].includes(
-                          user.sellerStatus
-                        ) && (
-                          <Link
-                            to="/become-seller"
-                            role="menuitem"
-                            className="profile-dropdown-item profile-dropdown-item-primary"
-                            onClick={() => setMenuOpen(false)}
-                          >
-                            Become a Seller
-                          </Link>
-                        )}
-
                       <button
                         type="button"
                         role="menuitem"

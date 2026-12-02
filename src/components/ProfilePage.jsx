@@ -255,11 +255,11 @@ export default function ProfilePage() {
 
   return (
     <div className="prof-page">
-      <h1>
-        {isCustomer
-          ? "Account & Delivery Addresses"
-          : `${user.role === "admin" ? "Admin" : "Seller"} Account Settings`}
-      </h1>
+      {!isCustomer && (
+        <h1>
+          {`${user.role === "admin" ? "Admin" : "Seller"} Account Settings`}
+        </h1>
+      )}
 
       {errMsg && <div className="prof-error">{errMsg}</div>}
 
@@ -646,30 +646,6 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {isCustomer && (
-              <div className="prof-card">
-                <h3>Become a Seller</h3>
-                {user.sellerStatus === "pending" ? (
-                  <p>Your seller application is waiting for approval.</p>
-                ) : (
-                  <>
-                    <p>
-                      {user.sellerStatus === "rejected"
-                        ? "Update your details and submit a new seller application."
-                        : "Open your store and start selling on the marketplace."}
-                    </p>
-                    <Link
-                      to="/become-seller"
-                      className="btn-prof-primary customer-seller-apply-link"
-                    >
-                      {user.sellerStatus === "rejected"
-                        ? "Reapply to become a seller"
-                        : "Apply to become a seller"}
-                    </Link>
-                  </>
-                )}
-              </div>
-            )}
           </div>
         )}
       </div>
