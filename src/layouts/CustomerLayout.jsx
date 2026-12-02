@@ -3,13 +3,27 @@ import {
   Link,
   NavLink,
   Outlet,
+  useLocation,
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, Moon, Search, Sun, UserRound, X } from "lucide-react";
+import {
+  Heart,
+  Menu,
+  MessageSquare,
+  Moon,
+  Package,
+  Search,
+  ShoppingBag,
+  Sun,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useAuth } from "../context/auth";
 import { getMyCart } from "../api/cart";
+import { getMyConversations } from "../api/chat";
+import { getMyWishlist } from "../api/wishlist";
 import { getPublicProductTypes } from "../api/product";
 import NavDropdown from "../components/NavDropdown";
 import api from "../api/axios";
@@ -17,6 +31,7 @@ import "../styles/layouts.css";
 import "../styles/customerTheme.css";
 export default function CustomerLayout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,13 +44,8 @@ export default function CustomerLayout() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("customer-theme") || "light"
-  );
+  const [theme, setTheme] = useState("light");
   const dropdownRef = useRef(null);
-  useEffect(() => {
-    localStorage.setItem("customer-theme", theme);
-  }, [theme]);
   const [search, setSearch] = useState(
     searchParams.get("search") || ""
   );
@@ -58,6 +68,19 @@ export default function CustomerLayout() {
     queryKey: ["cart"],
     queryFn: getMyCart,
     enabled: user?.role === "customer",
+  });
+
+  const { data: wishlistRes } = useQuery({
+    queryKey: ["wishlist"],
+    queryFn: getMyWishlist,
+    enabled: user?.role === "customer",
+  });
+
+  const { data: conversationsRes } = useQuery({
+    queryKey: ["chat-conversations"],
+    queryFn: getMyConversations,
+    enabled: user?.role === "customer",
+    refetchInterval: 30000,
   });
 
 
@@ -96,6 +119,11 @@ export default function CustomerLayout() {
 
   const profile = profileRes?.data || user;
   const cartCount = cartRes?.data?.totalItems || 0;
+  const wishlistCount = wishlistRes?.data?.count || 0;
+  const unreadMessageCount = (conversationsRes?.data || []).reduce(
+    (total, conversation) => total + (conversation.customerUnread || 0),
+    0
+  );
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -189,35 +217,9 @@ export default function CustomerLayout() {
     <div
       className={`customer-theme ${
         theme === "dark" ? "customer-theme--dark" : ""
-      }`}
+      }${location.pathname === "/chat" ? " customer-theme--chat" : ""}`}
     >
       <header className="customer-navbar">
-        <Link to="/" className="customer-logo">
-          <span>Our Store</span>
-        </Link>
-
-        <form
-          className="nav-search customer-search"
-          onSubmit={onSearchSubmit}
-        >
-          <Search
-            className="nav-search-icon"
-            size={17}
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            placeholder="Search products..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search products"
-          />
-          <button type="submit" className="nav-search-btn">
-            Search
-          </button>
-        </form>
-
         <button
           type="button"
           className={`customer-menu-toggle ${
@@ -240,6 +242,50 @@ export default function CustomerLayout() {
             <Menu size={19} aria-hidden="true" />
           )}
         </button>
+
+        <Link to="/" className="customer-logo">
+          <span>Our Store</span>
+        </Link>
+
+        <NavLink
+          to="/shop"
+          className={({ isActive }) =>
+            `customer-shop-quick-link${isActive ? " active" : ""}`
+          }
+        >
+          Shop
+        </NavLink>
+
+        <form
+          className="nav-search customer-search"
+          onSubmit={onSearchSubmit}
+        >
+          <Search
+            className="nav-search-icon"
+            size={17}
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            placeholder="Search products, brands..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search products"
+          />
+        </form>
+
+        <NavLink to="/cart" className="customer-cart-quick-link">
+          <ShoppingBag
+            className="customer-nav-icon"
+            size={18}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+          <span>Cart</span>
+          <span className="cart-badge">{cartCount}</span>
+        </NavLink>
+
         <button
           type="button"
           className={`customer-menu-backdrop ${
@@ -283,16 +329,6 @@ export default function CustomerLayout() {
 
           <div className="nav-browse">
             <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                isActive ? "cust-link active" : "cust-link"
-              }
-            >
-              Home
-            </NavLink>
-
-            <NavLink
               to="/shop"
               className={({ isActive }) =>
                 isActive ? "cust-link active" : "cust-link"
@@ -302,34 +338,33 @@ export default function CustomerLayout() {
             </NavLink>
 
             <NavDropdown
-              label="Category"
-              value={category}
-              onChange={onCategoryChange}
-              options={[
-                {
-                  value: "",
-                  label: "Category",
-                },
-                ...categories.map((categoryOption) => ({
-                  value: categoryOption._id,
-                  label: categoryOption.name,
-                })),
-              ]}
-            />
-
-            <NavDropdown
-              label="Product type"
-              variant="pill"
+              label="Product Type"
               value={productType}
               onChange={onProductTypeChange}
               options={[
                 {
                   value: "",
-                  label: "Product Type",
+                  label: "All product types",
                 },
                 ...visibleTypes.map((typeOption) => ({
                   value: typeOption._id,
                   label: typeOption.name,
+                })),
+              ]}
+            />
+
+            <NavDropdown
+              label="Categories"
+              value={category}
+              onChange={onCategoryChange}
+              options={[
+                {
+                  value: "",
+                  label: "All categories",
+                },
+                ...categories.map((categoryOption) => ({
+                  value: categoryOption._id,
+                  label: categoryOption.name,
                 })),
               ]}
             />
@@ -368,23 +403,29 @@ export default function CustomerLayout() {
                   aria-hidden="true"
                 />
               )}
-
-
+              <span className="customer-theme-label">
+                {theme === "dark" ? "Dark Mode" : "Light Mode"}
+              </span>
             </button>
 
             {user?.role === "customer" && (
               <>
                 <NavLink
-                  to="/cart"
+                  to="/wishlist"
                   className={({ isActive }) =>
                     isActive ? "cust-link active" : "cust-link"
                   }
                 >
-                  Cart
-
-                  {cartCount > 0 && (
-                    <span className="cart-badge">
-                      {cartCount}
+                  <Heart
+                    className="customer-nav-icon"
+                    size={20}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  Wishlist
+                  {wishlistCount > 0 && (
+                    <span className="customer-wishlist-count">
+                      {wishlistCount}
                     </span>
                   )}
                 </NavLink>
@@ -395,6 +436,12 @@ export default function CustomerLayout() {
                     isActive ? "cust-link active" : "cust-link"
                   }
                 >
+                  <Package
+                    className="customer-nav-icon"
+                    size={20}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   Orders
                 </NavLink>
 
@@ -404,7 +451,23 @@ export default function CustomerLayout() {
                     isActive ? "cust-link active" : "cust-link"
                   }
                 >
+                  <MessageSquare
+                    className="customer-nav-icon"
+                    size={20}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                   Messages
+                  {unreadMessageCount > 0 && (
+                    <span
+                      className="customer-message-count"
+                      aria-label={`${unreadMessageCount} unread message${
+                        unreadMessageCount === 1 ? "" : "s"
+                      }`}
+                    >
+                      {unreadMessageCount}
+                    </span>
+                  )}
                 </NavLink>
 
                 {user.sellerStatus === "pending" && (
@@ -440,27 +503,44 @@ export default function CustomerLayout() {
               className="profile-menu-wrap"
               ref={dropdownRef}
             >
-              <button
-                type="button"
-                className="profile-icon-btn"
-                onClick={() =>
-                  setMenuOpen((open) => !open)
-                }
-                aria-expanded={menuOpen}
-                aria-haspopup="true"
-              >
-                <UserRound
-                  size={16}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-
-                <span className="profile-btn-name">
-                  {user
-                    ? profile?.username || "Account"
-                    : "Account"}
-                </span>
-              </button>
+              {user ? (
+                <button
+                  type="button"
+                  className="profile-icon-btn"
+                  aria-label="Account options"
+                  aria-expanded={menuOpen}
+                  aria-haspopup="true"
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  <span className="customer-profile-avatar">
+                    <UserRound
+                      size={17}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="profile-btn-name">
+                    {profile?.username || "Account"}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="profile-icon-btn"
+                  onClick={() => setMenuOpen((open) => !open)}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="true"
+                >
+                  <span className="customer-profile-avatar">
+                    <UserRound
+                      size={17}
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="profile-btn-name">Account</span>
+                </button>
+              )}
 
               {menuOpen && (
                 <div
@@ -536,10 +616,13 @@ export default function CustomerLayout() {
               )}
             </div>
           </nav>
+          <div className="customer-drawer-footer">
+            Our Store · Gen 2 UI
+          </div>
         </div>
       </header>
 
-      <Outlet />
+      <Outlet context={{ theme, setTheme }} />
     </div>
   );
 }

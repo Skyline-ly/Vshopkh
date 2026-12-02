@@ -51,6 +51,7 @@ export default function SellerLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const isProductsListPage = location.pathname === "/seller/products";
   const isOrdersListPage = location.pathname === "/seller/orders";
+  const isMessagesPage = location.pathname === "/seller/chat";
 
   useEffect(() => {
     if (!isSidebarOpen) return undefined;
@@ -74,25 +75,41 @@ export default function SellerLayout() {
       className={`seller-theme admin-theme${
         isProductsListPage ? " seller-theme--products-list" : ""
       }${isOrdersListPage ? " seller-theme--orders-list" : ""
+      }${isMessagesPage ? " seller-theme--messages" : ""
       }`}
     >
-      <header className="seller-topbar">
-        <button
-          type="button"
-          className="seller-menu-toggle"
-          aria-label={isSidebarOpen ? "Close seller menu" : "Open seller menu"}
-          aria-controls="seller-sidebar"
-          aria-expanded={isSidebarOpen}
-          onClick={() => setIsSidebarOpen((open) => !open)}
-        >
-          {isSidebarOpen ? (
-            <X size={19} aria-hidden="true" />
-          ) : (
-            <Menu size={19} aria-hidden="true" />
-          )}
-        </button>
-        <span className="seller-topbar-badge">SELLER</span>
-        <strong>Seller Studio</strong>
+      <header className="seller-topbar admin-topbar">
+        <div className="admin-topbar-left">
+          <button
+            type="button"
+            className="seller-menu-toggle"
+            aria-label={isSidebarOpen ? "Close seller menu" : "Open seller menu"}
+            aria-controls="seller-sidebar"
+            aria-expanded={isSidebarOpen}
+            onClick={() => setIsSidebarOpen((open) => !open)}
+          >
+            {isSidebarOpen ? (
+              <X size={19} aria-hidden="true" />
+            ) : (
+              <Menu size={19} aria-hidden="true" />
+            )}
+          </button>
+          <span className="admin-badge">SELLER</span>
+          <span className="admin-topbar-title">Seller Studio</span>
+        </div>
+        <div className="admin-topbar-right">
+          <span className="admin-user-email">{user?.email}</span>
+          <span className="admin-user-avatar" aria-hidden="true">
+            {(user?.username || user?.email || "S").charAt(0).toUpperCase()}
+          </span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="btn-logout-admin"
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <button
@@ -157,13 +174,6 @@ export default function SellerLayout() {
 
         </nav>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="btn-logout-seller"
-        >
-          Sign out
-        </button>
       </aside>
 
       <main className="seller-content admin-content">
