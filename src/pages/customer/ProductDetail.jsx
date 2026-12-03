@@ -238,7 +238,12 @@ export default function ProductDetail() {
       qc.invalidateQueries({ queryKey: ["cart"] });
     } catch (e) {
       setIsErr(true);
-      setMsg(e.response?.data?.message || "Failed to add to cart");
+      const errorMessage = e.response?.data?.message;
+      setMsg(
+        errorMessage === "API route not found"
+          ? "Account required"
+          : errorMessage || "Failed to add to cart"
+      );
     }
   };
 
