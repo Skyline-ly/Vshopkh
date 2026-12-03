@@ -2,6 +2,10 @@
   padding: 24px;
 }
 
+#personal-information {
+  scroll-margin-top: 90px;
+}
+
 .prod-header {
   display: flex;
   justify-content: space-between;

@@ -40,7 +40,7 @@
 .home-category-arrow { position: absolute; top: 12px; right: 13px; color: #94a3b8; }
 .home-category-skeleton { min-height: 120px; border-radius: 16px; background: #f1f5f9; }
 
-.home-product-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
+.home-product-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 18px; }
 .home-product-skeleton { aspect-ratio: .78; border-radius: 16px; background: linear-gradient(90deg,#f1f5f9,#e8edf4,#f1f5f9); background-size: 200% 100%; animation: home-shimmer 1.3s infinite; }
 @keyframes home-shimmer { to { background-position: -200% 0; } }
 .home-empty { padding: 30px; border: 1px dashed #cbd5e1; border-radius: 14px; color: #64748b; text-align: center; }

@@ -6,6 +6,7 @@ import {
   getMyWishlist,
   removeFromWishlist,
 } from "../../api/wishlist";
+import "../../styles/productCard.css";
 import "../../styles/wishlist.css";
 
 const money = (value) =>
@@ -69,35 +70,58 @@ export default function WishlistPage() {
       ) : (
         <div className="wishlist-grid">
           {items.map((item) => (
-            <article className="wishlist-card" key={item._id}>
-              <Link className="wishlist-card__link" to={`/products/${item._id}`}>
-                <div className="wishlist-card__media">
+            <article
+              className={`product-card wishlist-card ${
+                item.isSoldOut ? "product-card--sold-out" : ""
+              }`}
+              key={item._id}
+            >
+              <Link
+                className="product-card__link wishlist-card__link"
+                to={`/products/${item._id}`}
+              >
+                <div className="product-card__media wishlist-card__media">
                   {item.image?.url ? (
                     <img src={item.image.url} alt={item.name} loading="lazy" />
                   ) : (
-                    <span>Image unavailable</span>
+                    <div className="product-card__placeholder">
+                      <span>Image unavailable</span>
+                    </div>
+                  )}
+                  <span className="product-card__brand-tag">
+                    {item.brandName || item.brand?.name || "Marketplace"}
+                  </span>
+                  {item.isSoldOut && (
+                    <span className="product-card__sold-out">Sold out</span>
                   )}
                 </div>
-                <div className="wishlist-card__body">
-                  <p className="wishlist-card__brand">
-                    {item.brandName || item.brand?.name || "Marketplace"}
-                  </p>
-                  <h2>{item.name}</h2>
-                  <p className="wishlist-card__price">
-                    {item.minPrice == null
-                      ? "Price unavailable"
-                      : item.minPrice === item.maxPrice
-                      ? money(item.minPrice)
-                      : `From ${money(item.minPrice)}`}
-                  </p>
-                  {item.isSoldOut && (
-                    <span className="wishlist-card__sold">Sold out</span>
-                  )}
+                <div className="product-card__body wishlist-card__body">
+                  <div className="product-card__info">
+                    <h3 title={item.name}>{item.name}</h3>
+                    <p className="product-card__brand">
+                      {item.brandName || item.brand?.name || "Marketplace"}
+                    </p>
+                  </div>
+                  <div className="product-card__footer">
+                    <div>
+                      <span className="product-card__price-label">Price</span>
+                      <p className="product-card__price">
+                        {item.minPrice == null
+                          ? "Price unavailable"
+                          : item.minPrice === item.maxPrice
+                          ? money(item.minPrice)
+                          : `From ${money(item.minPrice)}`}
+                      </p>
+                    </div>
+                    <span className="product-card__arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </div>
                 </div>
               </Link>
               <button
                 type="button"
-                className="wishlist-card__remove"
+                className="product-card__wishlist is-active"
                 disabled={removeMutation.isPending}
                 onClick={() => removeMutation.mutate(item._id)}
                 aria-label={`Remove ${item.name} from wishlist`}

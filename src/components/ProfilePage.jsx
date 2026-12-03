@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import "../styles/profile.css";
 
@@ -87,6 +87,7 @@ function SellerLocationForm({ application }) {
 
 export default function ProfilePage() {
   const qc = useQueryClient();
+  const location = useLocation();
 
   const { data, isLoading } = useQuery({
     queryKey: ["my-profile"],
@@ -127,6 +128,14 @@ export default function ProfilePage() {
     setUsername(user.username || "");
     setPhone(user.phone || "");
   }, [user]);
+
+  useEffect(() => {
+    if (location.hash !== "#personal-information" || !user) return;
+
+    document
+      .getElementById("personal-information")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [location.hash, user]);
 
   useEffect(() => {
     if (!isAvatarPreviewOpen) return undefined;
@@ -254,12 +263,12 @@ export default function ProfilePage() {
   const avatarSrc = user.avatar?.url || fallbackAvatarSrc;
 
   return (
-    <div className="prof-page">
-      {!isCustomer && (
-        <h1>
-          {`${user.role === "admin" ? "Admin" : "Seller"} Account Settings`}
-        </h1>
-      )}
+    <div className={`prof-page${isCustomer ? " customer-profile-page" : ""}`}>
+      <h1>
+        {isCustomer
+          ? "Account Settings"
+          : `${user.role === "admin" ? "Admin" : "Seller"} Account Settings`}
+      </h1>
 
       {errMsg && <div className="prof-error">{errMsg}</div>}
 
@@ -295,8 +304,8 @@ export default function ProfilePage() {
           isCustomer
             ? {
                 gridTemplateColumns: "minmax(0, 1fr)",
-                maxWidth: 820,
-                margin: "0 auto",
+                maxWidth: 900,
+              margin: 0,
               }
             : {
                 gridTemplateColumns: "1fr",
@@ -306,7 +315,7 @@ export default function ProfilePage() {
       >
 
         <div style={{ display: "grid", gap: 18, alignContent: "start" }}>
-          <div className="prof-card">
+          <div className="prof-card" id="personal-information">
             <h3>Personal Information</h3>
 
             <div className="profile-avatar-section">

@@ -29,6 +29,9 @@ import NavDropdown from "../components/NavDropdown";
 import api from "../api/axios";
 import "../styles/layouts.css";
 import "../styles/customerTheme.css";
+
+const CUSTOMER_THEME_STORAGE_KEY = "shopl-customer-theme";
+
 export default function CustomerLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -44,7 +47,15 @@ export default function CustomerLayout() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem(CUSTOMER_THEME_STORAGE_KEY);
+    return savedTheme === "light" ? "light" : "dark";
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem(CUSTOMER_THEME_STORAGE_KEY, theme);
+  }, [theme]);
+
   const dropdownRef = useRef(null);
   const [search, setSearch] = useState(
     searchParams.get("search") || ""
@@ -217,6 +228,10 @@ export default function CustomerLayout() {
     <div
       className={`customer-theme ${
         theme === "dark" ? "customer-theme--dark" : ""
+      }${
+        location.pathname === "/profile" && user?.role === "customer"
+          ? " customer-theme--profile-settings"
+          : ""
       }${location.pathname === "/chat" ? " customer-theme--chat" : ""}`}
     >
       <header className="customer-navbar">
@@ -274,6 +289,29 @@ export default function CustomerLayout() {
             aria-label="Search products"
           />
         </form>
+
+        <button
+          type="button"
+          className="customer-theme-toggle customer-theme-toggle--quick"
+          onClick={() =>
+            setTheme((current) =>
+              current === "dark" ? "light" : "dark"
+            )
+          }
+          aria-label={`Switch to ${
+            theme === "dark" ? "light" : "dark"
+          } theme`}
+          aria-pressed={theme === "dark"}
+          title={`Switch to ${
+            theme === "dark" ? "light" : "dark"
+          } theme`}
+        >
+          {theme === "dark" ? (
+            <Sun size={18} strokeWidth={1.7} aria-hidden="true" />
+          ) : (
+            <Moon size={18} strokeWidth={1.7} aria-hidden="true" />
+          )}
+        </button>
 
         <NavLink to="/cart" className="customer-cart-quick-link">
           <ShoppingBag
@@ -374,40 +412,6 @@ export default function CustomerLayout() {
             className="customer-links"
             aria-label="Main"
           >
-            <button
-              type="button"
-              className="customer-theme-toggle"
-              onClick={() =>
-                setTheme((current) =>
-                  current === "dark" ? "light" : "dark"
-                )
-              }
-              aria-label={`Switch to ${
-                theme === "dark" ? "light" : "dark"
-              } theme`}
-              aria-pressed={theme === "dark"}
-              title={`Switch to ${
-                theme === "dark" ? "light" : "dark"
-              } theme`}
-            >
-              {theme === "dark" ? (
-                <Sun
-                  size={16}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-              ) : (
-                <Moon
-                  size={16}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="customer-theme-label">
-                {theme === "dark" ? "Dark Mode" : "Light Mode"}
-              </span>
-            </button>
-
             {user?.role === "customer" && (
               <>
                 <NavLink
@@ -504,13 +508,14 @@ export default function CustomerLayout() {
               ref={dropdownRef}
             >
               {user ? (
-                <button
-                  type="button"
+                <Link
+                  to="/profile#personal-information"
                   className="profile-icon-btn"
-                  aria-label="Account options"
-                  aria-expanded={menuOpen}
-                  aria-haspopup="true"
-                  onClick={() => setMenuOpen((open) => !open)}
+                  aria-label="Go to personal information"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setMobileMenuOpen(false);
+                  }}
                 >
                   <span className="customer-profile-avatar">
                     <UserRound
@@ -522,7 +527,7 @@ export default function CustomerLayout() {
                   <span className="profile-btn-name">
                     {profile?.username || "Account"}
                   </span>
-                </button>
+                </Link>
               ) : (
                 <button
                   type="button"
@@ -542,65 +547,41 @@ export default function CustomerLayout() {
                 </button>
               )}
 
-              {menuOpen && (
+              {menuOpen && !user && (
                 <div
                   className="profile-dropdown"
                   role="menu"
                 >
-                  {!user ? (
-                    <>
-                      <Link
-                        to="/login"
-                        role="menuitem"
-                        className="profile-dropdown-item"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        Log in
-                      </Link>
+                  <Link
+                    to="/login"
+                    role="menuitem"
+                    className="profile-dropdown-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Log in
+                  </Link>
 
-                      <Link
-                        to="/register"
-                        role="menuitem"
-                        className="profile-dropdown-item profile-dropdown-item-primary"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        Create account
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <div className="profile-dropdown-info">
-                        <strong>
-                          {profile?.username || "Account"}
-                        </strong>
-
-                        <span>
-                          {profile?.email || ""}
-                        </span>
-                      </div>
-
-                      <Link
-                        to="/profile"
-                        role="menuitem"
-                        className="profile-dropdown-item"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        Profile &amp; addresses
-                      </Link>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="profile-dropdown-item profile-dropdown-item-danger"
-                        onClick={handleLogout}
-                      >
-                        Log out
-                      </button>
-                    </>
-                  )}
+                  <Link
+                    to="/register"
+                    role="menuitem"
+                    className="profile-dropdown-item profile-dropdown-item-primary"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Create account
+                  </Link>
                 </div>
               )}
             </div>
+
+            {user && (
+              <button
+                type="button"
+                className="cust-link customer-logout-link"
+                onClick={handleLogout}
+              >
+                Log out
+              </button>
+            )}
           </nav>
           <div className="customer-drawer-footer">
             Our Store · Gen 2 UI
@@ -609,6 +590,26 @@ export default function CustomerLayout() {
       </header>
 
       <Outlet context={{ theme, setTheme }} />
+
+      <footer className="customer-site-footer">
+        <div className="customer-site-footer__inner">
+          <div className="customer-site-footer__brand">
+            <Link to="/">Our Store</Link>
+            <p>Everyday finds, made simple.</p>
+          </div>
+
+          <div className="customer-site-footer__service">
+            <h2>Customer service</h2>
+            <a href="mailto:eytaily123@gmail.com">
+              eytaily123@gmail.com
+            </a>
+          </div>
+
+          <div className="customer-site-footer__bottom">
+            © {new Date().getFullYear()} Our Store
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

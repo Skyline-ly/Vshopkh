@@ -4,7 +4,13 @@ import { getPublicProductTypes, getPublicProducts } from "../../api/product";
 import api from "../../api/axios";
 import ProductCard from "../../components/ProductCard";
 import "../../styles/home.css";
-function ProductSection({ title, subtitle, products, loading }) {
+function ProductSection({
+  title,
+  subtitle,
+  products,
+  loading,
+  emptyMessage = "No products to show yet.",
+}) {
   return (
     <section className="home-section">
       <div className="home-section-heading">
@@ -12,9 +18,6 @@ function ProductSection({ title, subtitle, products, loading }) {
           <h2>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        <Link to="/shop" className="home-see-all">
-          See all <span aria-hidden="true">→</span>
-        </Link>
       </div>
 
       {loading ? (
@@ -31,7 +34,7 @@ function ProductSection({ title, subtitle, products, loading }) {
         </div>
       ) : (
         <div className="home-empty">
-          <p>No products to show yet.</p>
+          <p>{emptyMessage}</p>
           <Link to="/shop">Browse the shop</Link>
         </div>
       )}
@@ -57,7 +60,13 @@ export default function Home() {
 
   const newProductsQuery = useQuery({
     queryKey: ["home-new-products"],
-    queryFn: () => getPublicProducts({ page: 1, limit: 12, sort: "-createdAt" }),
+    queryFn: () =>
+      getPublicProducts({
+        page: 1,
+        limit: 12,
+        sort: "-createdAt",
+        newArrivalsOnly: true,
+      }),
   });
 
   const priceProductsQuery = useQuery({
@@ -92,9 +101,6 @@ export default function Home() {
             <h2>Shop by category</h2>
             <p>Explore products by what you need.</p>
           </div>
-          <Link to="/shop" className="home-see-all">
-            All products →
-          </Link>
         </div>
 
         {categoriesLoading ? (
@@ -153,9 +159,6 @@ export default function Home() {
             <h2>Shop by product type</h2>
             <p>Jump straight to a specific type of item.</p>
           </div>
-          <Link to="/shop" className="home-see-all">
-            Browse all →
-          </Link>
         </div>
 
         {typesLoading ? (
@@ -223,9 +226,10 @@ export default function Home() {
 
       <ProductSection
         title="New arrivals"
-        subtitle="Fresh finds, recently added."
+        subtitle="Products added in the last 2 days."
         products={newProducts.slice(0, 8)}
         loading={newProductsQuery.isLoading}
+        emptyMessage="No new products added in the last 2 days."
       />
 
       <ProductSection
