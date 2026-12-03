@@ -220,33 +220,6 @@ export default function BakongKhqrModal({ orderData, onSuccess, onClose }) {
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={async () => {
-                  try {
-                    const res = await checkKhqrPayment(orderId);
-                    if (
-                      res?.paymentStatus === "paid" ||
-                      res?.data?.paidAt ||
-                      res?.data?.status === "Paid"
-                    ) {
-                      setStatusMsg("Payment successfully");
-                      setPaymentResult(res.data);
-                    } else {
-                      setStatusMsg("Payment not received yet — scan KHQR first.");
-                    }
-                  } catch (err) {
-                    setStatusMsg(
-                      err.response?.data?.message ||
-                        "Payment not received yet — scan KHQR first."
-                    );
-                  }
-                }}
-              >
-                Check Payment Now
-              </button>
-
               <button type="button" className="btn" onClick={onClose}>
                 Pay Later
               </button>

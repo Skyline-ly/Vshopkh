@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { LoaderCircle, SlidersHorizontal } from "lucide-react";
 import api from "../../api/axios";
 import ProductCard from "../../components/ProductCard";
 import {
@@ -331,10 +331,15 @@ function CatalogContent({ search, category, productType, sellerId }) {
       </div>
 
       {productsQuery.isLoading ? (
-        <div className="catalog-grid">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="catalog-card catalog-skeleton" />
-          ))}
+        <div
+          className="catalog-loading"
+          role="status"
+          aria-label="Loading products"
+        >
+          <LoaderCircle
+            className="catalog-loading__icon"
+            aria-hidden="true"
+          />
         </div>
       ) : products.length === 0 ? (
         <div className="prod-empty catalog-empty">
