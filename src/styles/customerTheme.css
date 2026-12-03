@@ -10,6 +10,8 @@
   --customer-surface-muted: #f1f5f9;
   --customer-text: #0f172a;
   color-scheme: light;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: var(--customer-bg);
   color: var(--customer-text);
@@ -1667,6 +1669,7 @@
 }
 
 .customer-site-footer {
+  margin-top: auto;
   border-top: 1px solid var(--customer-border);
   background: var(--customer-surface);
   color: var(--customer-muted);
