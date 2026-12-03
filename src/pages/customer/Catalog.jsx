@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import api from "../../api/axios";
 import ProductCard from "../../components/ProductCard";
@@ -8,6 +8,7 @@ import {
   getPublicProductTypeFilters,
   getPublicProducts,
 } from "../../api/product";
+import { getPublicSellerProfile } from "../../api/user";
 import "../../styles/product.css";
 
 const DEFAULT_SORT = "-createdAt";
@@ -17,18 +18,20 @@ export default function Catalog() {
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
   const productType = searchParams.get("productType") || "";
+  const sellerId = searchParams.get("sellerId") || "";
 
   return (
     <CatalogContent
-      key={JSON.stringify([search, category, productType])}
+      key={JSON.stringify([search, category, productType, sellerId])}
       search={search}
       category={category}
       productType={productType}
+      sellerId={sellerId}
     />
   );
 }
 
-function CatalogContent({ search, category, productType }) {
+function CatalogContent({ search, category, productType, sellerId }) {
   const [brand, setBrand] = useState("");
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [page, setPage] = useState(1);
@@ -88,16 +91,24 @@ function CatalogContent({ search, category, productType }) {
   }
   if (appliedPriceRange.minPrice) params.minPrice = appliedPriceRange.minPrice;
   if (appliedPriceRange.maxPrice) params.maxPrice = appliedPriceRange.maxPrice;
+  if (sellerId) params.sellerId = sellerId;
 
   const productsQuery = useQuery({
     queryKey: ["catalog-products", params],
     queryFn: () => getPublicProducts(params),
   });
 
+  const sellerQuery = useQuery({
+    queryKey: ["public-seller", sellerId],
+    queryFn: () => getPublicSellerProfile(sellerId),
+    enabled: Boolean(sellerId),
+  });
+
   const brands = brandsQuery.data || [];
   const availableFilters = filtersQuery.data?.data?.attributes || [];
   const products = productsQuery.data?.data || [];
   const pagination = productsQuery.data?.pagination;
+  const seller = sellerQuery.data?.data;
 
   const applyFilters = () => {
     setAppliedFilters(
@@ -256,6 +267,46 @@ function CatalogContent({ search, category, productType }) {
             </div>
           </div>
         </div>
+      )}
+
+      {sellerId && (
+        <section className="catalog-shop-header">
+          {sellerQuery.isLoading ? (
+            <p>Loading shop…</p>
+          ) : sellerQuery.isError ? (
+            <p className="pd-seller-dialog-error" role="alert">
+              {sellerQuery.error?.response?.data?.message ||
+                "Could not load this shop."}
+            </p>
+          ) : seller ? (
+            <>
+              <div className="catalog-shop-header__identity">
+                <div className="catalog-shop-header__avatar">
+                  {seller.avatarUrl ? (
+                    <img src={seller.avatarUrl} alt="" />
+                  ) : (
+                    <span aria-hidden="true">
+                      {seller.username?.charAt(0).toUpperCase() || "S"}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <p>Seller shop</p>
+                  <h1>{seller.shopName}</h1>
+                  <span>{seller.username}</span>
+                </div>
+              </div>
+              <Link
+                to="/shop"
+                className="catalog-shop-header__back"
+                aria-label="Back to all products"
+                title="Back to all products"
+              >
+                ←
+              </Link>
+            </>
+          ) : null}
+        </section>
       )}
 
       <div className="catalog-heading">

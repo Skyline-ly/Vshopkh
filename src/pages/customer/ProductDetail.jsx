@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import { Heart, X } from "lucide-react";
 import { getPublicProduct } from "../../api/product";
+import { getPublicSellerProfile } from "../../api/user";
 import { getMyWishlist, toggleWishlist } from "../../api/wishlist";
 import { useAuth } from "../../context/auth";
 import api from "../../api/axios";
@@ -19,6 +20,29 @@ export default function ProductDetail() {
   });
 
   const product = data?.data;
+  const sellerId = product?.seller?._id;
+  const [sellerInfoOpen, setSellerInfoOpen] = useState(false);
+  const {
+    data: sellerInfoResponse,
+    isLoading: isSellerInfoLoading,
+    isError: isSellerInfoError,
+    error: sellerInfoError,
+  } = useQuery({
+    queryKey: ["public-seller", sellerId],
+    queryFn: () => getPublicSellerProfile(sellerId),
+    enabled: Boolean(sellerId),
+  });
+  const sellerInfo = sellerInfoResponse?.data;
+
+  useEffect(() => {
+    if (!sellerInfoOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setSellerInfoOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [sellerInfoOpen]);
+
   const [selected, setSelected] = useState({});
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState("");
@@ -293,7 +317,16 @@ export default function ProductDetail() {
           </div>
 
           {product.seller?.username && (
-            <p className="pd-seller">Sold by {product.seller.username}</p>
+            <p className="pd-seller">
+              <button
+                type="button"
+                className="pd-seller-trigger"
+                onClick={() => setSellerInfoOpen(true)}
+                aria-haspopup="dialog"
+              >
+                {sellerInfo?.shopName || product.seller.username}
+              </button>
+            </p>
           )}
 
           <div className="pd-price-row">
@@ -450,6 +483,115 @@ export default function ProductDetail() {
           )}
         </div>
       </div>
+
+      {sellerInfoOpen && (
+        <div
+          className="pd-seller-modal-backdrop"
+          onClick={() => setSellerInfoOpen(false)}
+        >
+          <section
+            className="pd-seller-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pd-seller-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="pd-seller-dialog-header">
+              <h2 id="pd-seller-dialog-title">Seller information</h2>
+              <button
+                type="button"
+                className="pd-seller-dialog-close"
+                onClick={() => setSellerInfoOpen(false)}
+                aria-label="Close seller information"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+
+            {isSellerInfoLoading ? (
+              <p>Loading seller information…</p>
+            ) : isSellerInfoError ? (
+              <p className="pd-seller-dialog-error" role="alert">
+                {sellerInfoError?.response?.data?.message ||
+                  "Could not load seller information."}
+              </p>
+            ) : sellerInfo ? (
+              <>
+                <div className="pd-seller-profile">
+                  <div className="pd-seller-profile__avatar">
+                    {sellerInfo.avatarUrl ? (
+                      <img
+                        src={sellerInfo.avatarUrl}
+                        alt={`${sellerInfo.username} profile`}
+                      />
+                    ) : (
+                      <span aria-hidden="true">
+                        {sellerInfo.username?.charAt(0).toUpperCase() || "S"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="pd-seller-profile__identity">
+                    <h3>{sellerInfo.username}</h3>
+                    <p>{sellerInfo.shopName}</p>
+                  </div>
+                </div>
+                <dl className="pd-seller-details">
+                  <div>
+                    <dt>Total products</dt>
+                    <dd>{sellerInfo.totalProducts}</dd>
+                  </div>
+                  <div>
+                    <dt>Member since</dt>
+                    <dd>
+                      {new Date(sellerInfo.memberSince).toLocaleDateString(
+                        undefined,
+                        {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                        }
+                      )}
+                    </dd>
+                  </div>
+                  {(sellerInfo.businessAddress ||
+                    sellerInfo.businessProvince) && (
+                    <div>
+                      <dt>Location</dt>
+                      <dd>
+                        {[
+                          sellerInfo.businessAddress,
+                          sellerInfo.businessProvince,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </dd>
+                    </div>
+                  )}
+                  {sellerInfo.businessPhone && (
+                    <div>
+                      <dt>Business phone</dt>
+                      <dd>
+                        <a href={`tel:${sellerInfo.businessPhone}`}>
+                          {sellerInfo.businessPhone}
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <Link
+                  className="pd-seller-view-shop"
+                  to={`/shop?sellerId=${sellerId}`}
+                  onClick={() => setSellerInfoOpen(false)}
+                >
+                  View shop
+                </Link>
+              </>
+            ) : (
+              <p>Seller information is unavailable.</p>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
