@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, LoaderCircle, X } from "lucide-react";
+import { Heart, MessageCircle, X } from "lucide-react";
 import { getPublicProduct } from "../../api/product";
 import { getPublicSellerProfile } from "../../api/user";
 import { getMyWishlist, toggleWishlist } from "../../api/wishlist";
@@ -48,14 +48,6 @@ export default function ProductDetail() {
   const [msg, setMsg] = useState("");
   const [isErr, setIsErr] = useState(false);
   const [showAllSpecs, setShowAllSpecs] = useState(false);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [isCartAdded, setIsCartAdded] = useState(false);
-
-  useEffect(() => {
-    if (!isCartAdded) return undefined;
-    const timer = setTimeout(() => setIsCartAdded(false), 1600);
-    return () => clearTimeout(timer);
-  }, [isCartAdded]);
 
   const { data: wishlistRes } = useQuery({
     queryKey: ["wishlist"],
@@ -225,7 +217,6 @@ export default function ProductDetail() {
     });
 
   const addToCart = async () => {
-    if (isAddingToCart) return;
     if (!variant) {
       setIsErr(true);
       setMsg("Select all options first");
@@ -236,8 +227,6 @@ export default function ProductDetail() {
       setMsg("Not enough stock for this quantity");
       return;
     }
-    setIsAddingToCart(true);
-    setIsCartAdded(false);
     try {
       await api.post("/cart/add", {
         productId: product._id,
@@ -246,7 +235,6 @@ export default function ProductDetail() {
       });
       setIsErr(false);
       setMsg("");
-      setIsCartAdded(true);
       qc.invalidateQueries({ queryKey: ["cart"] });
     } catch (e) {
       setIsErr(true);
@@ -256,8 +244,6 @@ export default function ProductDetail() {
           ? "Account required"
           : errorMessage || "Failed to add to cart"
       );
-    } finally {
-      setIsAddingToCart(false);
     }
   };
 
@@ -455,29 +441,11 @@ export default function ProductDetail() {
 
             <button
               type="button"
-              className={`btn btn-primary pd-add${
-                isCartAdded ? " is-added" : ""
-              }`}
-              disabled={!canAdd || isAddingToCart}
+              className="btn btn-primary pd-add"
+              disabled={!canAdd}
               onClick={addToCart}
             >
-              {isAddingToCart ? (
-                <>
-                  <LoaderCircle
-                    className="pd-add__spinner"
-                    size={18}
-                    aria-hidden="true"
-                  />
-                  Adding…
-                </>
-              ) : isCartAdded ? (
-                <>
-                  <Check size={18} aria-hidden="true" />
-                  Added to cart
-                </>
-              ) : (
-                "Add to cart"
-              )}
+              Add to cart
             </button>
           </div>
 
@@ -615,13 +583,25 @@ export default function ProductDetail() {
                     </div>
                   )}
                 </dl>
-                <Link
-                  className="pd-seller-view-shop"
-                  to={`/shop?sellerId=${sellerId}`}
-                  onClick={() => setSellerInfoOpen(false)}
-                >
-                  View shop
-                </Link>
+                <div className="pd-seller-actions">
+                  {user?.role === "customer" && (
+                    <Link
+                      className="pd-seller-chat"
+                      to={`/chat?sellerId=${sellerId}&productId=${id}`}
+                      onClick={() => setSellerInfoOpen(false)}
+                    >
+                      <MessageCircle size={18} aria-hidden="true" />
+                      Chat seller
+                    </Link>
+                  )}
+                  <Link
+                    className="pd-seller-view-shop"
+                    to={`/shop?sellerId=${sellerId}`}
+                    onClick={() => setSellerInfoOpen(false)}
+                  >
+                    View shop
+                  </Link>
+                </div>
               </>
             ) : (
               <p>Seller information is unavailable.</p>
