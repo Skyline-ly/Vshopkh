@@ -100,7 +100,6 @@
 
 .product-card__brand-tag {
   position: absolute;
-  z-index: 2;
   top: 13px;
   left: 13px;
 
