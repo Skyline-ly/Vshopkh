@@ -200,7 +200,7 @@
 }
 
 .customer-theme .pd-main-image img {
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .customer-theme .cart-page,
