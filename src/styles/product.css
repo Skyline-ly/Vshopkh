@@ -678,6 +678,12 @@
     gap: 10px;
   }
 }
+
+@media (min-width: 760px) and (max-width: 999px) {
+  .catalog-page .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .filter-modal-backdrop {
   position: fixed;
   top: 0;
