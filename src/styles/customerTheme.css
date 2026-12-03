@@ -1246,73 +1246,32 @@
   color: #94a3b8;
 }
 
-.customer-theme--dark .home-page {
-  padding: 24px clamp(20px, 5vw, 72px) 48px;
-}
-
-.customer-theme--dark .catalog-page {
-  padding: 24px clamp(20px, 5vw, 72px) 48px;
-}
-
 .customer-theme--dark .product-card {
-  --card-radius: 16px;
   border-color: #1b2635;
-  border-radius: 16px;
   background: #0a101b;
   color: #e5edf8;
   box-shadow: none;
 }
 
 .customer-theme--dark .product-card:hover {
-  transform: translateY(-3px);
   border-color: #2b3c55;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
 }
 
 .customer-theme--dark .product-card__media {
-  aspect-ratio: 1 / 1;
-  margin: 14px 14px 0;
-  border-radius: 12px;
   background: #111827;
 }
 
-.customer-theme--dark .product-card__media img {
-  padding: 0;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
 .customer-theme--dark .product-card__brand-tag {
-  top: 10px;
-  left: 10px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
   background: rgba(15, 23, 42, 0.9);
   color: #e2e8f0;
-  font-size: 9px;
-}
-
-.customer-theme--dark .product-card__body {
-  padding: 14px 14px 16px;
-}
-
-.customer-theme--dark .product-card__info h3 {
-  min-height: 0;
-  color: #e5edf8;
-  font-size: 15px;
-  line-height: 1.4;
 }
 
 .customer-theme--dark .product-card__brand {
-  margin-top: 5px;
   color: #718198;
-  font-size: 12px;
 }
 
 .customer-theme--dark .product-card__footer {
-  margin-top: 14px;
-  padding-top: 12px;
   border-color: #1d2737;
 }
 
@@ -1322,14 +1281,9 @@
 
 .customer-theme--dark .product-card__price {
   color: #4c9aff;
-  font-size: 16px;
 }
 
 .customer-theme--dark .product-card__arrow {
-  width: 34px;
-  height: 34px;
-  border: 1px solid #202b3b;
-  border-radius: 9px;
   background: #101827;
   color: #b6c3d4;
 }
@@ -1342,20 +1296,6 @@
 .customer-theme--dark .catalog-empty {
   border-color: #1d2737;
   background: #0b111c;
-}
-
-@media (min-width: 1000px) {
-  .customer-theme--dark .catalog-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px;
-  }
-}
-
-@media (max-width: 600px) {
-  .customer-theme--dark .home-page,
-  .customer-theme--dark .catalog-page {
-    padding: 20px 14px 38px;
-  }
 }
 
 .customer-theme .customer-nav-content .profile-dropdown {
