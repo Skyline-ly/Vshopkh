@@ -376,22 +376,6 @@ export default function CustomerLayout() {
             </NavLink>
 
             <NavDropdown
-              label="Product Type"
-              value={productType}
-              onChange={onProductTypeChange}
-              options={[
-                {
-                  value: "",
-                  label: "All product types",
-                },
-                ...visibleTypes.map((typeOption) => ({
-                  value: typeOption._id,
-                  label: typeOption.name,
-                })),
-              ]}
-            />
-
-            <NavDropdown
               label="Categories"
               value={category}
               onChange={onCategoryChange}
@@ -403,6 +387,22 @@ export default function CustomerLayout() {
                 ...categories.map((categoryOption) => ({
                   value: categoryOption._id,
                   label: categoryOption.name,
+                })),
+              ]}
+            />
+
+            <NavDropdown
+              label="Product Type"
+              value={productType}
+              onChange={onProductTypeChange}
+              options={[
+                {
+                  value: "",
+                  label: "All product types",
+                },
+                ...visibleTypes.map((typeOption) => ({
+                  value: typeOption._id,
+                  label: typeOption.name,
                 })),
               ]}
             />

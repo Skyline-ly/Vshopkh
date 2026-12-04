@@ -61,10 +61,6 @@ export default function BecomeSeller() {
     return (
       <div className="customer-seller-status customer-seller-status--pending">
         <h2>Application Under Review</h2>
-        <p>
-          Your seller application has been submitted and is waiting for Admin
-          approval.
-        </p>
       </div>
     );
   }

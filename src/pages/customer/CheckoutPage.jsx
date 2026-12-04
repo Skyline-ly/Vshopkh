@@ -184,17 +184,7 @@ export default function CheckoutPage() {
             </div>
 
             {addresses.length === 0 ? (
-              <p
-                style={{
-                  color: "#dc2626",
-                  marginTop: 10,
-                }}
-              >
-                You have no saved delivery addresses.{" "}
-                <Link to="/profile">
-                  Add one in your Profile first.
-                </Link>
-              </p>
+              null
             ) : (
               <div
                 style={{
@@ -324,7 +314,7 @@ export default function CheckoutPage() {
 
               <div>
                 <strong>
-                  Bakong KHQR (Online Electronic Payment)
+                  Bakong KHQR
                 </strong>
 
                 <div
