@@ -7,11 +7,20 @@ const roleHomeMap = {
   customer: "/shop",
 };
 
-export default function ProtectedRoute({ children, allowedRoles }) {
+export default function ProtectedRoute({
+  children,
+  allowedRoles,
+  disallowedRoles = [],
+  allowGuests = false,
+}) {
   const { user } = useAuth();
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return allowGuests ? children : <Navigate to="/login" replace />;
+  }
+
+  if (disallowedRoles.includes(user.role)) {
+    return <Navigate to={roleHomeMap[user.role] || "/login"} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {

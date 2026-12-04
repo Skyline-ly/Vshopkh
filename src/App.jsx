@@ -64,7 +64,13 @@ export default function App() {
             }
           />
 
-          <Route element={<CustomerLayout />}>
+          <Route
+            element={
+              <ProtectedRoute disallowedRoles={["seller"]} allowGuests>
+                <CustomerLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/" element={<Home />} />
             <Route path="/shop" element={<Catalog />} />
             <Route path="/products/:id" element={<ProductDetail />} />

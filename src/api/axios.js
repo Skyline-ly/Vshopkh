@@ -26,7 +26,7 @@ let refreshPromise = null;
 async function refreshAccessToken() {
   if (!refreshPromise) {
     refreshPromise = api
-      .post("/auth/refresh")
+      .post("/auth/refresh-token")
       .then((res) => {
         const newAccessToken = res.data?.data?.accessToken;
         if (!newAccessToken) {
@@ -52,7 +52,7 @@ api.interceptors.response.use(
       originalRequest &&
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      !url.includes("/auth/refresh") &&
+      !url.includes("/auth/refresh-token") &&
       !url.includes("/auth/login")
     ) {
       originalRequest._retry = true;
