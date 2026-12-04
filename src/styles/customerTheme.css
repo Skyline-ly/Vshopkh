@@ -1543,6 +1543,12 @@
   font-weight: 700;
 }
 
+.customer-theme .customer-profile-page .customer-profile-become-seller-link,
+.customer-theme .customer-profile-page .customer-profile-become-seller-link:hover,
+.customer-theme .customer-profile-page .customer-profile-become-seller-link:focus-visible {
+  text-decoration: none;
+}
+
 .customer-theme .customer-profile-page .btn-prof-primary:hover:not(:disabled) {
   border-color: #047857;
   background: #047857;

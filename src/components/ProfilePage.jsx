@@ -410,6 +410,25 @@ export default function ProfilePage() {
             </form>
           </div>
 
+          {isCustomer && (
+            <div className="prof-card">
+              <h3>Become a Seller</h3>
+              {user.sellerStatus === "pending" && (
+                <p role="status">
+                  Your seller application is waiting for administrator review.
+                </p>
+              )}
+              <Link
+                to="/become-seller"
+                className="btn-prof-primary customer-profile-become-seller-link"
+              >
+                {user.sellerStatus === "pending"
+                  ? "View Application Status"
+                  : "Apply to Become a Seller"}
+              </Link>
+            </div>
+          )}
+
           {user.role === "seller" && (
             <div className="prof-card">
               <h3>Shop Address &amp; Province</h3>
