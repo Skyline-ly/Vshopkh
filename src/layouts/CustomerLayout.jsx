@@ -259,7 +259,7 @@ export default function CustomerLayout() {
         </button>
 
         <Link to="/" className="customer-logo">
-          <span>Our Store</span>
+          <span>VShopKh</span>
         </Link>
 
         <NavLink
@@ -351,7 +351,7 @@ export default function CustomerLayout() {
           }}
         >
           <div className="customer-drawer-header">
-            <span className="customer-drawer-brand">Our Store</span>
+            <span className="customer-drawer-brand">VShopKh</span>
             <button
               type="button"
               className="customer-drawer-close"
@@ -584,7 +584,7 @@ export default function CustomerLayout() {
             )}
           </nav>
           <div className="customer-drawer-footer">
-            Our Store · Gen 2 UI
+            VShopKh · Marketplace
           </div>
         </div>
       </header>
@@ -594,7 +594,7 @@ export default function CustomerLayout() {
       <footer className="customer-site-footer">
         <div className="customer-site-footer__inner">
           <div className="customer-site-footer__brand">
-            <Link to="/">Our Store</Link>
+            <Link to="/">VShopKh</Link>
             <p>Everyday finds, made simple.</p>
           </div>
 
@@ -606,7 +606,7 @@ export default function CustomerLayout() {
           </div>
 
           <div className="customer-site-footer__bottom">
-            © {new Date().getFullYear()} Our Store
+            © {new Date().getFullYear()} VShopKh
           </div>
         </div>
       </footer>

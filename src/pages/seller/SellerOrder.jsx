@@ -571,7 +571,7 @@ export default function SellerOrders() {
                         <article className="seller-order-receipt">
                             <header className="seller-order-receipt-header">
                                 <div>
-                                    <h2 id="seller-order-receipt-title">ShopL</h2>
+                                    <h2 id="seller-order-receipt-title">VShopKh</h2>
                                     <p>Order packing receipt</p>
                                 </div>
                                 <div>
