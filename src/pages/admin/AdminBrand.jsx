@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import AdminSelect from "../../components/AdminSelect";
 import api from "../../api/axios";
+import LoadingSpinner from "../../components/LoadingSpinner";
 const PAGE_SIZE = 20;
 export default function AdminBrands() {
   const qc = useQueryClient();
@@ -380,9 +381,7 @@ export default function AdminBrands() {
       )}
 
       {isLoading ? (
-        <p className="admin-brands-loading">
-          Loading brands…
-        </p>
+        <LoadingSpinner label="Loading brands" />
       ) : (
         <div className="aa-table-wrap seller-approvals-table-wrap admin-brands-list">
           <table className="aa-table seller-approvals-table admin-brands-table">

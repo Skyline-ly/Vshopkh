@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import api from "../../api/axios";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 export default function AdminDeliveries() {
   const qc = useQueryClient();
@@ -95,7 +96,7 @@ export default function AdminDeliveries() {
       </form>
 
       {isLoading ? (
-        <p className="delivery-loading">Loading…</p>
+        <LoadingSpinner label="Loading delivery companies" />
       ) : (
         <div className="delivery-table-wrap">
           <table className="delivery-table">

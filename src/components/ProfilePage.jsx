@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import api from "../api/axios";
+import LoadingSpinner from "./LoadingSpinner";
 import "../styles/profile.css";
 
 const EMPTY_ADDR = {
@@ -251,7 +252,11 @@ export default function ProfilePage() {
   };
 
   if (isLoading || !user) {
-    return <div className="prof-page">Loading profile…</div>;
+    return (
+      <div className="prof-page">
+        <LoadingSpinner label="Loading profile" />
+      </div>
+    );
   }
 
   const isCustomer = user.role === "customer";
@@ -428,7 +433,7 @@ export default function ProfilePage() {
             <div className="prof-card">
               <h3>Shop Address &amp; Province</h3>
               {sellerApplicationLoading ? (
-                <p>Loading shop location…</p>
+                <LoadingSpinner compact label="Loading shop location" />
               ) : sellerApplicationError ? (
                 <div className="prof-error">
                   {sellerApplicationError.response?.data?.message ||

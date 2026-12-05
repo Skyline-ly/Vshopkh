@@ -130,27 +130,40 @@ export default function BecomeSeller() {
 
         <label>Shop Address *</label>
         <input
+          type="text"
           value={businessAddress}
           onChange={(e) => setBusinessAddress(e.target.value)}
           placeholder="e.g., Chroy Changvar, Phnom Penh"
           required
         />
+        <small className="customer-seller-field-hint">
+          Text; numbers are allowed
+        </small>
 
         <label>Province *</label>
         <input
+          type="text"
           value={businessProvince}
           onChange={(e) => setBusinessProvince(e.target.value)}
           placeholder="e.g., Kandal"
           required
         />
+        <small className="customer-seller-field-hint">Text only</small>
 
         <label>Business Phone *</label>
         <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]+"
+          title="Enter digits only."
           value={businessPhone}
-          onChange={(e) => setBusinessPhone(e.target.value)}
-          placeholder="e.g., 012 345 678"
+          onChange={(e) =>
+            setBusinessPhone(e.target.value.replace(/\D/g, ""))
+          }
+          placeholder="e.g., 012345678"
           required
         />
+        <small className="customer-seller-field-hint">Numbers only</small>
 
         <h3 style={{ marginTop: 8 }}>Payout Bank Account (For Order Settlements)</h3>
 
@@ -170,19 +183,28 @@ export default function BecomeSeller() {
 
         <label>Bank Account Number / Bakong ID *</label>
         <input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]+"
+          title="Enter digits only."
           value={accountNumber}
-          onChange={(e) => setAccountNumber(e.target.value)}
-          placeholder="e.g., 001 234 567"
+          onChange={(e) =>
+            setAccountNumber(e.target.value.replace(/\D/g, ""))
+          }
+          placeholder="e.g., 001234567"
           required
         />
+        <small className="customer-seller-field-hint">Numbers only</small>
 
         <label>Account Holder Name *</label>
         <input
+          type="text"
           value={accountName}
           onChange={(e) => setAccountName(e.target.value)}
           placeholder="e.g., SOKHA CHAN"
           required
         />
+        <small className="customer-seller-field-hint">Text only</small>
 
         <h3>Completed Registration Form / Document *</h3>
         <input

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Eye, MoreHorizontal, Search } from "lucide-react";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import {
   getMyProducts,
   setActive,
@@ -125,7 +126,7 @@ export default function MyProducts() {
   if (isLoading) {
     return (
       <div className="prod-page seller-my-products admin-shop-products">
-        <p className="seller-my-products__loading">Loading products…</p>
+        <LoadingSpinner label="Loading products" />
       </div>
     );
   }

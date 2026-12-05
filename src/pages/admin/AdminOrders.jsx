@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getAdminOrders, adminCancelOrder } from "../../api/order";
 import AdminSelect from "../../components/AdminSelect";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { sortByDate } from "../../utils/sortByDate";
 
 const EMPTY_ORDERS = [];
@@ -158,7 +159,7 @@ export default function AdminOrders() {
       {errMsg && <div className="ord-error">{errMsg}</div>}
 
       {isLoading ? (
-        <p className="ord-loading">Loading orders…</p>
+        <LoadingSpinner label="Loading orders" />
       ) : filteredOrders.length === 0 ? (
         <div className="ord-empty">
           <h3>{searchTerm ? "No matching orders" : "No orders found"}</h3>

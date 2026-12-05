@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import "../../styles/adminCategory.css";
 const BASE_PATH = "/category"; // Change to "/category" if your server uses /api/category
 const PAGE_SIZE = 20;
@@ -244,7 +245,7 @@ export default function AdminCategories() {
 
       <div className="cat-table-wrap">
         {loading ? (
-          <p className="cat-empty">Loading categories...</p>
+          <LoadingSpinner label="Loading categories" />
         ) : categories.length === 0 ? (
           <p className="cat-empty">No {tab} categories found.</p>
         ) : (

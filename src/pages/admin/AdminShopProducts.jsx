@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import StatusBadge from "../../components/tatusBadge";
 import "../../styles/sellerFlow.css";
 
@@ -168,7 +169,7 @@ export default function AdminShopProducts() {
       <div className="aa-table-panel">
         <div className="aa-table-wrap">
           {loading ? (
-            <p className="aa-empty">Loading shop products...</p>
+            <LoadingSpinner label="Loading shop products" />
           ) : products.length === 0 ? (
             <p className="aa-empty">This shop has no products matching this filter.</p>
           ) : (

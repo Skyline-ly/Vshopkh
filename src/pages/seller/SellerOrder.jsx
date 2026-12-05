@@ -9,6 +9,7 @@ import {
     updateOrderStatus,
 } from "../../api/order";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 const NEXT_STEP = {
     Paid: {
         label: "Confirm Order",
@@ -260,7 +261,7 @@ export default function SellerOrders() {
                         "Failed to load shop orders."}
                 </div>
             ) : isLoading ? (
-                <p>Loading shop orders…</p>
+                <LoadingSpinner label="Loading shop orders" />
             ) : filteredOrders.length === 0 ? (
                 <div className="ord-empty">
                     <h3>

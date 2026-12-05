@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { getPending } from "../../api/product";
 
 const PAGE_SIZE = 20;
@@ -93,7 +94,7 @@ export default function PendingProducts() {
       <div className="aa-table-panel">
         <div className="aa-table-wrap">
           {isLoading ? (
-            <p className="aa-empty">Loading pending products...</p>
+            <LoadingSpinner label="Loading pending products" />
           ) : isError ? null : products.length === 0 ? (
             <p className="aa-empty">No products are waiting for review.</p>
           ) : (

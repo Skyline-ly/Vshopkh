@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getProduct, updateStockPrice } from "../../api/product";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 function StockPriceForm({ product }) {
   const queryClient = useQueryClient();
@@ -155,7 +156,13 @@ export default function StockPrice() {
     queryFn: () => getProduct(id),
   });
 
-  if (isLoading) return <div className="prod-page">Loading product…</div>;
+  if (isLoading) {
+    return (
+      <div className="prod-page">
+        <LoadingSpinner label="Loading product" />
+      </div>
+    );
+  }
   if (isError || !data?.data) {
     return (
       <div className="prod-page">

@@ -471,6 +471,12 @@
   font-weight: 600;
 }
 
+.customer-seller-form .customer-seller-field-hint {
+  margin-top: -6px;
+  color: var(--customer-muted, #64748b);
+  font-size: 12px;
+}
+
 .customer-seller-form input:not([type="file"]) {
   width: 100%;
   min-height: 42px;

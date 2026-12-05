@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../../api/axios";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import {
   getProduct,
   updateProduct,
@@ -307,7 +308,11 @@ export default function ProductWizard() {
   };
 
   if (isLoading) {
-    return <div className="prod-page">Loading...</div>;
+    return (
+      <div className="prod-page">
+        <LoadingSpinner label="Loading product" />
+      </div>
+    );
   }
 
   if (isError || !product) {

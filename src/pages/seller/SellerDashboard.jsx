@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CircleDollarSign, Clock3, Package, ShoppingBag } from "lucide-react";
 import { getSellerDashboard } from "../../api/dashboard";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 const CATEGORY_COLORS = [
   "#2dd4bf",
@@ -153,9 +154,7 @@ export default function SellerDashboard() {
         </div>
 
         {isLoading ? (
-          <p className="seller-dashboard__message" role="status">
-            Loading category orders…
-          </p>
+          <LoadingSpinner label="Loading category orders" />
         ) : isError ? (
           <p className="seller-dashboard__message">
             Category order data is unavailable.

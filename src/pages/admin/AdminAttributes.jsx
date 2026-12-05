@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import AdminSelect from "../../components/AdminSelect";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import "../../styles/adminAttributes.css";
 
 const INPUT_TYPES = ["select", "text", "color", "number"];
@@ -181,7 +182,7 @@ export default function AdminAttributes() {
       {error && <div className="attr-error">{error}</div>}
 
       {loading ? (
-        <p className="attr-loading">Loading attributes...</p>
+        <LoadingSpinner label="Loading attributes" />
       ) : attributes.length === 0 ? (
         <div className="attr-empty">
           No {showTrash ? "trashed" : "active"} attributes found.

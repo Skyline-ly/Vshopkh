@@ -449,6 +449,19 @@
 }
 
 .seller-theme.admin-theme .seller-content .seller-product-create__submit,
+.seller-theme.admin-theme .seller-content .btn-primary {
+  border-color: #0f9f92;
+  background: #0f766e;
+  color: #ecfdf5;
+}
+
+.seller-theme.admin-theme .seller-content .seller-product-create__submit:hover:not(:disabled),
+.seller-theme.admin-theme .seller-content .btn-primary:hover:not(:disabled) {
+  border-color: #0f9f92;
+  background: #0d9488;
+  color: #ffffff;
+}
+
 .seller-theme.admin-theme .seller-content .seller-deliveries__save,
 .seller-theme.admin-theme .seller-content .btn-ord-primary,
 .seller-theme.admin-theme .seller-content .chat-input-bar button {
@@ -457,7 +470,6 @@
   color: #f0fdfa;
 }
 
-.seller-theme.admin-theme .seller-content .seller-product-create__submit:hover:not(:disabled),
 .seller-theme.admin-theme .seller-content .seller-deliveries__save:hover:not(:disabled),
 .seller-theme.admin-theme .seller-content .btn-ord-primary:hover:not(:disabled),
 .seller-theme.admin-theme .seller-content .chat-input-bar button:hover:not(:disabled) {
@@ -577,12 +589,12 @@
 
 .seller-theme.admin-theme .seller-content .seller-my-products .btn-primary {
   border-color: #0f9f92;
-  background: #0f9f92;
-  color: #f0fdfa;
+  background: #0f766e;
+  color: #ecfdf5;
 }
 
 .seller-theme.admin-theme .seller-content .seller-my-products .btn-primary:hover:not(:disabled) {
-  border-color: #0d9488;
+  border-color: #0f9f92;
   background: #0d9488;
 }
 

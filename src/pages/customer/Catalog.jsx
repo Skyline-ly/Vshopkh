@@ -323,18 +323,16 @@ function CatalogContent({
             <h1>{filtersQuery.data?.data?.name || "Products"}</h1>
           </div>
         )}
-        {(category || productType) && (
-          <button
-            type="button"
-            className="catalog-filter-button"
-            aria-controls="catalog-filter-drawer"
-            aria-expanded={filterOpen}
-            onClick={() => setFilterOpen(true)}
-          >
-            <SlidersHorizontal size={18} strokeWidth={2} aria-hidden="true" />
-            <span>Filter</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="catalog-filter-button"
+          aria-controls="catalog-filter-drawer"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen(true)}
+        >
+          <SlidersHorizontal size={18} strokeWidth={2} aria-hidden="true" />
+          <span>Filter</span>
+        </button>
       </div>
 
       {productsQuery.isLoading ? (

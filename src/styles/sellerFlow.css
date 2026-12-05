@@ -622,10 +622,10 @@
   width: fit-content;
   min-height: 40px;
   padding: 9px 16px;
-  border: 1px solid var(--seller-form-accent);
+  border: 1px solid #0f9f92;
   border-radius: 7px;
-  background: var(--seller-form-accent);
-  color: #0b1220;
+  background: #0f766e;
+  color: #ecfdf5;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -633,8 +633,8 @@
 }
 
 .seller-theme .seller-product-create__submit:hover:not(:disabled) {
-  border-color: #14b8a6;
-  background: #14b8a6;
+  border-color: #0f9f92;
+  background: #0d9488;
   transform: translateY(-1px);
 }
 

@@ -1,0 +1,29 @@
+.page-loading-spinner {
+  display: grid;
+  width: 100%;
+  min-height: 200px;
+  place-items: center;
+  color: var(--customer-accent, #2563eb);
+}
+
+.page-loading-spinner--compact {
+  min-height: 72px;
+}
+
+.page-loading-spinner__icon {
+  width: 34px;
+  height: 34px;
+  animation: page-loading-spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes page-loading-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loading-spinner__icon {
+    animation: none;
+  }
+}

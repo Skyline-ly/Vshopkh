@@ -365,6 +365,10 @@
   border-bottom: 1px solid var(--admin-border);
 }
 
+.admin-theme .admin-orders-page .ord-tabs {
+  border-radius: 0;
+}
+
 .admin-theme .cat-tabs > .tab-btn,
 .admin-theme .attr-tabs > .tab-btn,
 .admin-theme .pt-tabs > .tab-btn,
@@ -535,8 +539,19 @@
 }
 
 .admin-theme .btn-create,
+.admin-theme .btn-add-attr {
+  border-color: #0f9f92;
+  background: #0f766e;
+  color: #ecfdf5;
+}
+
+.admin-theme .btn-create:hover,
+.admin-theme .btn-add-attr:hover {
+  border-color: #0f9f92;
+  background: #0d9488;
+}
+
 .admin-theme .btn-save,
-.admin-theme .btn-add-attr,
 .admin-theme .btn-primary,
 .admin-theme .btn-pr-approve,
 .admin-theme .btn-aa-approve {
@@ -545,9 +560,7 @@
   color: #f0fdfa;
 }
 
-.admin-theme .btn-create:hover,
 .admin-theme .btn-save:hover,
-.admin-theme .btn-add-attr:hover,
 .admin-theme .btn-primary:hover:not(:disabled),
 .admin-theme .btn-pr-approve:hover:not(:disabled),
 .admin-theme .btn-aa-approve:hover:not(:disabled) {
@@ -617,6 +630,7 @@
   border-color: var(--admin-accent);
   background: var(--admin-accent-soft);
   color: var(--admin-accent);
+  box-shadow: none;
 }
 
 .admin-theme .ord-list {
@@ -1810,10 +1824,10 @@
 .admin-theme .delivery-add-button {
   min-height: 27px;
   padding: 0 11px;
-  border: 1px solid #2563eb;
+  border: 1px solid #0f9f92;
   border-radius: 5px;
-  background: #2563eb;
-  color: #fff;
+  background: #0f766e;
+  color: #ecfdf5;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -1821,8 +1835,8 @@
 }
 
 .admin-theme .delivery-add-button:hover:not(:disabled) {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
+  border-color: #0f9f92;
+  background: #0d9488;
 }
 
 .admin-theme .delivery-add-button:disabled {
@@ -2578,7 +2592,9 @@
 }
 
 .admin-theme .admin-brand-primary-button {
-  background: #059669;
+  border-color: #0f9f92;
+  background: #0f766e;
+  color: #ecfdf5;
 }
 
 .admin-theme .admin-brand-secondary-button {
@@ -2598,6 +2614,12 @@
 .admin-theme .admin-brand-edit-button:hover:not(:disabled),
 .admin-theme .admin-brand-delete-button:hover:not(:disabled) {
   filter: brightness(1.12);
+}
+
+.admin-theme .admin-brand-primary-button:hover:not(:disabled) {
+  border-color: #0f9f92;
+  background: #0d9488;
+  filter: none;
 }
 
 .admin-theme .admin-brand-primary-button:disabled,
@@ -2743,9 +2765,9 @@
 .admin-theme .attr-actions .btn-create {
   min-height: 34px;
   padding: 6px 12px;
-  border: 1px solid #059669;
+  border: 1px solid #0f9f92;
   border-radius: 6px;
-  background: #059669;
+  background: #0f766e;
 }
 
 .admin-theme .attr-error {
@@ -2909,9 +2931,9 @@
 .admin-theme .pt-leading-controls .btn-create {
   min-height: 34px;
   padding: 6px 12px;
-  border: 1px solid #059669;
+  border: 1px solid #0f9f92;
   border-radius: 6px;
-  background: #059669;
+  background: #0f766e;
 }
 
 .admin-theme .cat-toolbar,
@@ -2982,9 +3004,9 @@
 .admin-theme .cat-toolbar .btn-create {
   min-height: 38px;
   padding: 8px 12px;
-  border: 1px solid #059669;
+  border: 1px solid #0f9f92;
   border-radius: 6px;
-  background: #059669;
+  background: #0f766e;
 }
 
 .admin-theme .cat-search,
@@ -3027,6 +3049,12 @@
   border-color: rgba(45, 212, 191, 0.55);
   background: rgba(45, 212, 191, 0.12);
   color: #99f6e4;
+}
+
+.admin-theme .cat-tabs .tab-btn.active,
+.admin-theme .pt-tabs .tab-btn.active {
+  background: transparent;
+  box-shadow: none;
 }
 
 .admin-theme .cat-tabs .tab-btn.active.trash,
@@ -4014,7 +4042,6 @@
   }
 }
 
-.admin-theme .admin-content .admin-orders-page .ord-tabs,
 .admin-theme .admin-content .admin-orders-page .ord-list,
 .admin-theme .admin-content .admin-orders-page .ord-card,
 .admin-theme .admin-content .admin-orders-page .ord-card-top,
@@ -4032,7 +4059,6 @@
   overflow-wrap: anywhere;
 }
 
-.admin-theme .admin-content .admin-payments-page .ord-tabs,
 .admin-theme .admin-content .admin-payments-page .ord-card,
 .admin-theme .admin-content .admin-payments-page .ord-card-top,
 .admin-theme .admin-content .admin-payments-page .order-list-pagination {
@@ -4066,7 +4092,6 @@
     overflow-x: auto;
     margin: 0;
     padding: 0 4px;
-    border-bottom: 1px solid #f59e0b;
   }
 
   .admin-theme .admin-content .admin-payments-page .ord-tab {

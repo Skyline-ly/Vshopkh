@@ -8,6 +8,7 @@ import {
   approveRevision,
   rejectRevision,
 } from "../../api/product";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import "../../styles/productReview.css";
 
 function StatusBadge({ product }) {
@@ -63,7 +64,13 @@ export default function ProductReview() {
       setErrMsg(e.response?.data?.message || "Failed to reject product"),
   });
 
-  if (isLoading) return <div className="pr-page">Loading product review…</div>;
+  if (isLoading) {
+    return (
+      <div className="pr-page">
+        <LoadingSpinner label="Loading product review" />
+      </div>
+    );
+  }
   if (!product) return <div className="pr-page">Product not found.</div>;
 
   const renderProductSection = (title, sectionData) => {

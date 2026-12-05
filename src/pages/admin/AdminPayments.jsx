@@ -7,6 +7,7 @@ import {
 } from "../../api/order";
 import AdminSelect from "../../components/AdminSelect";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { sortByDate } from "../../utils/sortByDate";
 
 
@@ -168,7 +169,7 @@ export default function AdminPayments() {
       {errMsg && <div className="ord-error">{errMsg}</div>}
 
       {isLoading ? (
-        <p className="ord-loading">Loading payments…</p>
+        <LoadingSpinner label="Loading payments" />
       ) : filteredPayments.length === 0 ? (
         <div className="ord-empty">
           <h3>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import ProductTypeForm from "./ProductTypeForm";
 import "../../styles/adminProductType.css";
 const PT_BASE = "/product-type";
@@ -324,9 +325,7 @@ export default function AdminProductTypes() {
       <div className="pt-table-wrap">
 
         {loading ? (
-          <p className="pt-empty">
-            Loading product types...
-          </p>
+          <LoadingSpinner label="Loading product types" />
         ) : productTypes.length === 0 ? (
           <p className="pt-empty">
             No {tab} product types found.

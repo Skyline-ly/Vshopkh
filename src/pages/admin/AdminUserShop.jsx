@@ -4,6 +4,7 @@ import { ArrowUpRight, Eye, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import "../../styles/sellerFlow.css";
 
 export default function AdminUserShops() {
@@ -108,7 +109,7 @@ export default function AdminUserShops() {
       <div className="aa-table-panel">
         <div className="aa-table-wrap">
           {loading ? (
-            <p className="aa-empty">Loading shops...</p>
+            <LoadingSpinner label="Loading shops" />
           ) : shops.length === 0 ? (
             <p className="aa-empty">No user shops found.</p>
           ) : (

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
 import { ArrowLeft, Search, Send } from "lucide-react";
 import { useAuth } from "../context/auth";
+import LoadingSpinner from "./LoadingSpinner";
 
 import {
   startConversation,
@@ -291,7 +292,7 @@ export default function ChatPage() {
               )}
 
             {convosLoading ? (
-              <p className="chat-muted">Loading conversations...</p>
+              <LoadingSpinner compact label="Loading conversations" />
             ) : filteredConversations.length === 0 ? (
               <div className="chat-empty-list">
                 <div className="chat-empty-icon">
@@ -460,7 +461,7 @@ export default function ChatPage() {
             </form>
           </section>
         ) : (
-          <div className="chat-loading">Loading conversation...</div>
+          <LoadingSpinner compact label="Loading conversation" />
         )
       ) : (
         isCustomer && (

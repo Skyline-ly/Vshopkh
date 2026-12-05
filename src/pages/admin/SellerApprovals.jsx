@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FileText, Mail, MoreHorizontal } from "lucide-react";
 import api from "../../api/axios";
 import DateRangeFilter from "../../components/DateRangeFilter";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import "../../styles/sellerFlow.css";
 
 const USER_BASE = "/user";
@@ -433,7 +434,7 @@ export default function SellerApprovals() {
       {success && <div className="aa-alert aa-alert-success">{success}</div>}
 
       {loading ? (
-        <p>Loading records...</p>
+        <LoadingSpinner label="Loading seller records" />
       ) : users.length === 0 ? (
         <p>No records found for this filter.</p>
       ) : (

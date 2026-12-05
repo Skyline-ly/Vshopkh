@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { getAdminDashboard } from "../../api/dashboard";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 const DASHBOARD_CARDS = [
   {
@@ -132,15 +133,13 @@ export default function AdminDashboard() {
               <MapPin size={16} aria-hidden="true" />
               Shops by province
             </h2>
-            <p>
-              {isLoading
-                ? "Loading shop locations..."
-                : `${data?.totalShops ?? 0} approved or suspended shops`}
-            </p>
+            {!isLoading && (
+              <p>{`${data?.totalShops ?? 0} approved or suspended shops`}</p>
+            )}
           </div>
         </div>
         {isLoading ? (
-          <p className="admin-dashboard-message">Loading province totals...</p>
+          <LoadingSpinner label="Loading province totals" />
         ) : data?.shopsByProvince?.length ? (
           <div className="admin-dashboard-province-list">
             {data.shopsByProvince.map(({ province, count }) => {

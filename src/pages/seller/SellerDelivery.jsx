@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../../api/axios";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 export default function SellerDeliverySettings() {
   const qc = useQueryClient();
@@ -57,7 +58,7 @@ export default function SellerDeliverySettings() {
   if (loadingCouriers || loadingProfile) {
     return (
       <div className="seller-deliveries__loading">
-        Loading delivery settings…
+        <LoadingSpinner label="Loading delivery settings" />
       </div>
     );
   }
