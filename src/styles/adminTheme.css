@@ -4554,3 +4554,58 @@
     align-self: flex-end;
   }
 }
+
+.admin-theme .admin-content :is(
+  .aa-toolbar,
+  .aa-filters,
+  .attr-toolbar,
+  .cat-toolbar,
+  .pt-toolbar,
+  .admin-brands-toolbar,
+  .ord-filter-toolbar,
+  .admin-orders-table-toolbar
+) {
+  justify-content: flex-end;
+}
+
+.admin-theme .admin-content .pt-leading-controls {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.admin-theme .admin-content .ord-filter-toolbar .ord-tabs {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.admin-theme .admin-content .admin-orders-table-toolbar .admin-orders-search {
+  margin-left: 0;
+}
+
+@media (max-width: 767px) {
+  .admin-theme .admin-content :is(
+    .aa-toolbar,
+    .aa-filters,
+    .attr-toolbar,
+    .cat-toolbar,
+    .pt-toolbar,
+    .admin-brands-toolbar,
+    .ord-filter-toolbar,
+    .admin-orders-table-toolbar
+  ) {
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+
+  .admin-theme .admin-content .seller-approvals-toolbar {
+    align-items: flex-end;
+  }
+
+  .admin-theme .admin-content .seller-approvals-toolbar .aa-tabs {
+    align-self: flex-end;
+  }
+
+  .admin-theme .admin-content .admin-brands-toolbar > .admin-brand-search {
+    margin-left: auto;
+  }
+}

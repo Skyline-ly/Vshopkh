@@ -728,7 +728,9 @@
 
 .catalog-heading {
   display: grid;
-  justify-items: start;
+  width: 100%;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -751,6 +753,8 @@
 
 .catalog-filter-button {
   display: inline-flex;
+  grid-column: 2;
+  justify-self: end;
   min-width: 130px;
   min-height: 42px;
   align-items: center;
@@ -945,6 +949,12 @@
 @media (min-width: 1000px) {
   .catalog-page .catalog-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .catalog-page .catalog-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

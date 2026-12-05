@@ -19,19 +19,27 @@ export default function Catalog() {
   const category = searchParams.get("category") || "";
   const productType = searchParams.get("productType") || "";
   const sellerId = searchParams.get("sellerId") || "";
+  const newArrivalsOnly = searchParams.get("newArrivalsOnly") === "true";
 
   return (
     <CatalogContent
-      key={JSON.stringify([search, category, productType, sellerId])}
+      key={JSON.stringify([search, category, productType, sellerId, newArrivalsOnly])}
       search={search}
       category={category}
       productType={productType}
       sellerId={sellerId}
+      newArrivalsOnly={newArrivalsOnly}
     />
   );
 }
 
-function CatalogContent({ search, category, productType, sellerId }) {
+function CatalogContent({
+  search,
+  category,
+  productType,
+  sellerId,
+  newArrivalsOnly,
+}) {
   const [brand, setBrand] = useState("");
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [page, setPage] = useState(1);
@@ -85,6 +93,7 @@ function CatalogContent({ search, category, productType, sellerId }) {
   if (search.trim()) params.search = search.trim();
   if (category) params.category = category;
   if (productType) params.productType = productType;
+  if (newArrivalsOnly) params.newArrivalsOnly = true;
   if (brand) params.brand = brand;
   if (Object.keys(selectedAttributes).length) {
     params.attributes = JSON.stringify(selectedAttributes);
@@ -184,8 +193,6 @@ function CatalogContent({ search, category, productType, sellerId }) {
                 >
                   <option value="-createdAt">Newest</option>
                   <option value="createdAt">Oldest</option>
-                  <option value="name">Name (A–Z)</option>
-                  <option value="-name">Name (Z–A)</option>
                   <option value="minPrice">Price ↑</option>
                   <option value="-minPrice">Price ↓</option>
                 </select>
@@ -343,7 +350,7 @@ function CatalogContent({ search, category, productType, sellerId }) {
         </div>
       ) : products.length === 0 ? (
         <div className="prod-empty catalog-empty">
-          <h3>Nothing here yet</h3>
+          <h3>Product not found</h3>
           <p className="prod-meta">Try another category or clear filters.</p>
         </div>
       ) : (

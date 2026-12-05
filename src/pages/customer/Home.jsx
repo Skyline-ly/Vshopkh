@@ -226,10 +226,10 @@ export default function Home() {
 
       <ProductSection
         title="New arrivals"
-        subtitle="Products added in the last 2 days."
+        subtitle="Products added in the last 7 days."
         products={newProducts.slice(0, 8)}
         loading={newProductsQuery.isLoading}
-        emptyMessage="No new products added in the last 2 days."
+        emptyMessage="No new products added in the last 7 days."
       />
 
       <ProductSection

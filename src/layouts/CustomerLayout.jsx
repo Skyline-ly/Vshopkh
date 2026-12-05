@@ -123,11 +123,6 @@ export default function CustomerLayout() {
 
   const productTypes = typesRes?.data || [];
 
-  const visibleTypes = productTypes.filter(
-    (type) =>
-      !category || type.category?._id === category
-  );
-
   const profile = profileRes?.data || user;
   const cartCount = cartRes?.data?.totalItems || 0;
   const wishlistCount = wishlistRes?.data?.count || 0;
@@ -203,11 +198,12 @@ export default function CustomerLayout() {
   };
 
   const onProductTypeChange = (value) => {
+    setCategory("");
     setProductType(value);
 
     goShop({
       search,
-      category,
+      category: "",
       productType: value,
     });
   };
@@ -259,7 +255,7 @@ export default function CustomerLayout() {
         </button>
 
         <Link to="/" className="customer-logo">
-          <span>VShopKh</span>
+          <span>ShopEveryday</span>
         </Link>
 
         <NavLink
@@ -351,7 +347,7 @@ export default function CustomerLayout() {
           }}
         >
           <div className="customer-drawer-header">
-            <span className="customer-drawer-brand">VShopKh</span>
+            <span className="customer-drawer-brand">ShopEveryday</span>
             <button
               type="button"
               className="customer-drawer-close"
@@ -369,10 +365,23 @@ export default function CustomerLayout() {
             <NavLink
               to="/shop"
               className={({ isActive }) =>
-                isActive ? "cust-link active" : "cust-link"
+                isActive && searchParams.get("newArrivalsOnly") !== "true"
+                  ? "cust-link active"
+                  : "cust-link"
               }
             >
               Shop
+            </NavLink>
+
+            <NavLink
+              to="/shop?newArrivalsOnly=true"
+              className={({ isActive }) =>
+                isActive && searchParams.get("newArrivalsOnly") === "true"
+                  ? "cust-link active"
+                  : "cust-link"
+              }
+            >
+              New Arrivals
             </NavLink>
 
             <NavDropdown
@@ -400,7 +409,7 @@ export default function CustomerLayout() {
                   value: "",
                   label: "All product types",
                 },
-                ...visibleTypes.map((typeOption) => ({
+                ...productTypes.map((typeOption) => ({
                   value: typeOption._id,
                   label: typeOption.name,
                 })),
@@ -584,7 +593,7 @@ export default function CustomerLayout() {
             )}
           </nav>
           <div className="customer-drawer-footer">
-            VShopKh · Marketplace
+            ShopEveryday · Marketplace
           </div>
         </div>
       </header>
@@ -594,7 +603,7 @@ export default function CustomerLayout() {
       <footer className="customer-site-footer">
         <div className="customer-site-footer__inner">
           <div className="customer-site-footer__brand">
-            <Link to="/">VShopKh</Link>
+            <Link to="/">ShopEveryday</Link>
             <p>Everyday finds, made simple.</p>
           </div>
 
@@ -606,7 +615,7 @@ export default function CustomerLayout() {
           </div>
 
           <div className="customer-site-footer__bottom">
-            © {new Date().getFullYear()} VShopKh
+            © {new Date().getFullYear()} ShopEveryday
           </div>
         </div>
       </footer>

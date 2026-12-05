@@ -19,8 +19,7 @@ export default function NavDropdown({
     options.findIndex((option) => option.value === value),
     0
   );
-  const selectedOption = options[selectedIndex];
-  const triggerLabel = value ? selectedOption?.label : label;
+  const triggerLabel = label;
 
   useEffect(() => {
     if (!isOpen) return undefined;
